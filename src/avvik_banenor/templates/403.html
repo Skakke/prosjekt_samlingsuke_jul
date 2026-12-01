@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card narrow">
+  <h1>Ingen tilgang</h1>
+  <p>Rollen din har ikke tilgang til denne siden.</p>
+  <p><a href="{{ url_for('index') }}">Til forsiden</a></p>
+</section>
+{% endblock %}

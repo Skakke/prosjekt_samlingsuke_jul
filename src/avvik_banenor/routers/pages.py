@@ -1,13 +1,12 @@
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, status
+from fastapi.responses import RedirectResponse
 
-from avvik_banenor.templating import templates
+from avvik_banenor.auth import CurrentUser
 
 router = APIRouter(tags=["pages"])
 
 
-@router.get("/", response_class=HTMLResponse)
-def index(request: Request):
-    return templates.TemplateResponse(
-        request, "index.html", {"title": "Avvik Bane NOR"}
-    )
+@router.get("/")
+def index(user: CurrentUser):
+    """The avvik list is the home page. Login is checked first (-> /login?next=/)."""
+    return RedirectResponse("/avvik", status_code=status.HTTP_303_SEE_OTHER)

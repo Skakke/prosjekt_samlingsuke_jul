@@ -3,12 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ title | default("Avvik Bane NOR") }}{% endblock %}</title>
+  <title>{% block title %}{{ title | default("Avvik Bane NOR") }}{% endblock %} – Avvik Bane NOR</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
 </head>
 <body>
-  <header>
-    <nav><a href="{{ url_for('index') }}">Avvik Bane NOR</a></nav>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">Avvik Bane NOR</a>
+
+    {% if meny %}
+      <nav class="meny" aria-label="Hovedmeny">
+        <ul>
+          {% for punkt in meny %}
+            <li>
+              <a href="{{ punkt.url }}" {% if punkt.aktiv %}aria-current="page"{% endif %}>{{ punkt.tekst }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
+
+    {% if current_user %}
+      <div class="user">
+        <span>{{ current_user.navn }} <small>{{ current_user.rolle | rolle_navn }}</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="link">Logg ut</button>
+        </form>
+      </div>
+    {% endif %}
   </header>
   <main>
     {% block content %}{% endblock %}

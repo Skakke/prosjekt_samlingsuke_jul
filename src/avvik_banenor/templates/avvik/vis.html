@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="card">
+  <p class="meta">Avvik #{{ avvik.id }}</p>
+  <h1>{{ avvik.tittel }}</h1>
+  <p><span class="status status-{{ avvik.status.value }}">{{ avvik.status | status_navn }}</span></p>
+
+  <dl class="fakta">
+    <div><dt>Område</dt><dd>{{ avvik.omrade.navn }}</dd></div>
+    <div><dt>Sted</dt><dd>{{ avvik.lokasjon }}</dd></div>
+    <div><dt>Kategori</dt><dd>{{ avvik.kategori.navn }}</dd></div>
+    <div><dt>Alvorlighet</dt><dd>{{ avvik.alvorlighet.navn }}</dd></div>
+    <div><dt>Registrert av</dt><dd>{{ avvik.registrert_av_bruker.navn }}</dd></div>
+    <div><dt>Registrert</dt><dd>{{ avvik.opprettet | tidspunkt }}</dd></div>
+    <div><dt>Ansvarlig</dt><dd>{{ avvik.ansvarlig.navn if avvik.ansvarlig else "Ikke tildelt" }}</dd></div>
+  </dl>
+
+  <h2>Beskrivelse</h2>
+  <p class="beskrivelse">{{ avvik.beskrivelse }}</p>
+
+  {% if avvik.vedlegg %}
+    <h2>Bilder</h2>
+    <ul class="bilder">
+      {% for v in avvik.vedlegg %}
+        <li>
+          <a href="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" target="_blank">
+            <img src="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" alt="{{ v.filnavn }}" loading="lazy">
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <h2>Historikk</h2>
+  <ol class="historikk">
+    {% for h in avvik.hendelser %}
+      <li>
+        <time>{{ h.tidspunkt | tidspunkt }}</time>
+        <strong>{{ h.type | hendelse_navn }}</strong>
+        {% if h.til_verdi and h.type.value == "vedlegg" %}: {{ h.til_verdi }}{% endif %}
+        – {{ h.bruker.navn if h.bruker else "System" }}
+        {% if h.kommentar %}<p>{{ h.kommentar }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</article>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% macro feltfeil(navn) -%}
+  {% if feil[navn] %}<span class="feltfeil" id="{{ navn }}-feil">{{ feil[navn] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro aria(navn) -%}
+  {% if feil[navn] %}aria-invalid="true" aria-describedby="{{ navn }}-feil"{% endif %}
+{%- endmacro %}
+
+{% macro velg(navn, etikett, valg, valgt, tom) %}
+  <label>
+    {{ etikett }}
+    <select name="{{ navn }}" required {{ aria(navn) }}>
+      <option value="">{{ tom }}</option>
+      {% for v in valg %}
+        <option value="{{ v.id }}" {% if v.id == valgt %}selected{% endif %}>{{ v.navn }}</option>
+      {% endfor %}
+    </select>
+    {{ feltfeil(navn) }}
+  </label>
+{% endmacro %}
+
+{% block content %}
+<section class="card">
+  <h1>Registrer avvik</h1>
+
+  {% if feil %}
+    <p class="error" role="alert">Avviket ble ikke lagret. Rett feilene under og prøv igjen.</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('ny_avvik') }}" enctype="multipart/form-data" novalidate>
+    <label>
+      Tittel
+      <input name="tittel" value="{{ skjema.tittel }}" maxlength="200" required
+             placeholder="F.eks. Sprekk i skinne ved sporveksel 3" {{ aria('tittel') }}>
+      {{ feltfeil('tittel') }}
+    </label>
+
+    <div class="rad">
+      {{ velg('omrade_id', 'Område', omrader, skjema.omrade_id, 'Velg område') }}
+      {{ velg('kategori_id', 'Kategori', kategorier, skjema.kategori_id, 'Velg kategori') }}
+    </div>
+
+    <label>
+      Sted
+      <input name="lokasjon" value="{{ skjema.lokasjon }}" maxlength="300" required
+             placeholder="F.eks. Strekning Lillestrøm–Kløfta, km 21,4" {{ aria('lokasjon') }}>
+      {{ feltfeil('lokasjon') }}
+    </label>
+
+    {{ velg('alvorlighet_id', 'Foreløpig alvorlighetsgrad', alvorligheter, skjema.alvorlighet_id, 'Velg alvorlighetsgrad') }}
+
+    <label>
+      Beskrivelse
+      <textarea name="beskrivelse" rows="6" maxlength="5000" required
+                placeholder="Hva har du observert? Omfang, mulige konsekvenser, midlertidige tiltak."
+                {{ aria('beskrivelse') }}>{{ skjema.beskrivelse }}</textarea>
+      {{ feltfeil('beskrivelse') }}
+    </label>
+
+    <label>
+      Bilder <small>(valgfritt, maks {{ max_mb }} MB per bilde)</small>
+      <input type="file" name="bilder" accept="{{ bildetyper }}" capture="environment" multiple
+             {{ aria('bilder') }}>
+      {{ feltfeil('bilder') }}
+    </label>
+    {% if feil and skjema.bilder %}
+      <p class="info">Av sikkerhetsgrunner må bildene velges på nytt.</p>
+    {% endif %}
+
+    <div class="knapper">
+      <button type="submit">Registrer avvik</button>
+      <a href="{{ url_for('index') }}">Avbryt</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

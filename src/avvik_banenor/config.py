@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
+    # Signs the session cookie. MUST be set to a long random value outside development.
+    secret_key: str = "dev-secret-change-me"
+    # Set to true when served over HTTPS, so the session cookie is only sent encrypted.
+    session_https_only: bool = False
+
+    # Uploaded images (vedlegg). Not under static/: served only to logged-in users.
+    upload_dir: Path = PROJECT_ROOT / "uploads"
+    max_upload_mb: int = 10
+
     @property
     def database_url(self) -> str:
         return (

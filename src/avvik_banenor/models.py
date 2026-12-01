@@ -1,7 +1,7 @@
 """ORM models. Follows documentation/datamodell/datamodell.md (v2)."""
 
 import enum
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Enum, ForeignKey, Index, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -150,6 +150,15 @@ class Avvik(Base):
         back_populates="avvik", order_by="AvvikHendelse.tidspunkt"
     )
     vedlegg: Mapped[list["Vedlegg"]] = relationship(back_populates="avvik")
+
+    @property
+    def frist(self) -> datetime:
+        """Deadline before escalation: opprettet + alvorlighet.frist_timer."""
+        return self.opprettet + timedelta(hours=self.alvorlighet.frist_timer)
+
+    @property
+    def over_frist(self) -> bool:
+        return self.status != AvvikStatus.LUKKET and datetime.now(UTC) > self.frist
 
 
 class AvvikDeltaker(Base):

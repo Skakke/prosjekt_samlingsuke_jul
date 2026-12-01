@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% macro velg(navn, etikett, valg, valgt, tom) %}
+  <label>
+    {{ etikett }}
+    <select name="{{ navn }}">
+      <option value="">{{ tom }}</option>
+      {% for v in valg %}
+        <option value="{{ v.id }}" {% if v.id == valgt %}selected{% endif %}>{{ v.navn }}</option>
+      {% endfor %}
+    </select>
+  </label>
+{% endmacro %}
+
+{% macro sidelenke(nr, tekst) -%}
+  <a href="?{{ params | urlencode }}{{ '&' if params }}side={{ nr }}">{{ tekst }}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="sidehode">
+  <h1>{{ "Mine saker" if f.mine else "Avvik" }}</h1>
+  {% if kan_registrere %}
+    <a class="knapp" href="{{ url_for('ny_avvik_skjema') }}">+ Registrer avvik</a>
+  {% endif %}
+</div>
+
+<form class="filter card" method="get" action="{{ url_for('avvik_liste') }}" role="search">
+  <label class="sok">
+    Søk
+    <input type="search" name="q" value="{{ f.q }}" placeholder="Tittel, beskrivelse, sted eller #nummer">
+  </label>
+  {{ velg('omrade', 'Område', omrader, f.omrade_id, 'Alle områder') }}
+  {{ velg('kategori', 'Kategori', kategorier, f.kategori_id, 'Alle kategorier') }}
+  {{ velg('alvorlighet', 'Alvorlighet', alvorligheter, f.alvorlighet_id, 'Alle') }}
+  <label>
+    Status
+    <select name="status">
+      <option value="apne" {% if f.status == "apne" %}selected{% endif %}>Alle åpne</option>
+      <option value="alle" {% if f.status == "alle" %}selected{% endif %}>Alle, også lukkede</option>
+      {% for s in statuser %}
+        <option value="{{ s.value }}" {% if f.status == s.value %}selected{% endif %}>{{ s | status_navn }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    Sorter
+    <select name="sort">
+      {% for verdi, tekst in sorteringer.items() %}
+        <option value="{{ verdi }}" {% if f.sort == verdi %}selected{% endif %}>{{ tekst }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if f.mine %}<input type="hidden" name="mine" value="1">{% endif %}
+  <div class="filterknapper">
+    <button type="submit">Vis</button>
+    {% if filtrert %}
+      <a href="{{ url_for('avvik_liste') }}{{ '?mine=1' if f.mine }}">Nullstill</a>
+    {% endif %}
+  </div>
+</form>
+
+<p class="antall" aria-live="polite">
+  {{ resultat.totalt }} avvik{% if resultat.sider > 1 %} – side {{ resultat.side }} av {{ resultat.sider }}{% endif %}
+</p>
+
+{% if resultat.avvik %}
+  <table class="avviksliste">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Avvik</th>
+        <th scope="col">Område</th>
+        <th scope="col">Kategori</th>
+        <th scope="col">Alvorlighet</th>
+        <th scope="col">Status</th>
+        <th scope="col">Ansvarlig</th>
+        <th scope="col">Registrert</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in resultat.avvik %}
+        <tr class="{{ 'over-frist' if a.over_frist }}">
+          <td data-label="#">{{ a.id }}</td>
+          <td data-label="Avvik">
+            <a href="{{ url_for('vis_avvik', avvik_id=a.id) }}"><strong>{{ a.tittel }}</strong></a>
+            <div class="sted">{{ a.lokasjon }}</div>
+          </td>
+          <td data-label="Område">{{ a.omrade.navn }}</td>
+          <td data-label="Kategori">{{ a.kategori.navn }}</td>
+          <td data-label="Alvorlighet">
+            <span class="alvor alvor-{{ a.alvorlighet.rang }}">{{ a.alvorlighet.navn }}</span>
+          </td>
+          <td data-label="Status">
+            <span class="status status-{{ a.status.value }}">{{ a.status | status_navn }}</span>
+            {% if a.over_frist %}<span class="frist">⚠ Over frist</span>{% endif %}
+          </td>
+          <td data-label="Ansvarlig">{{ a.ansvarlig.navn if a.ansvarlig else "Ikke tildelt" }}</td>
+          <td data-label="Registrert">{{ a.opprettet | tidspunkt }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if resultat.sider > 1 %}
+    <nav class="sider" aria-label="Sider">
+      {% if resultat.side > 1 %}{{ sidelenke(resultat.side - 1, "← Forrige") }}{% endif %}
+      <span>Side {{ resultat.side }} av {{ resultat.sider }}</span>
+      {% if resultat.side < resultat.sider %}{{ sidelenke(resultat.side + 1, "Neste →") }}{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <p class="info">Ingen avvik passer søket.{% if filtrert %} <a href="{{ url_for('avvik_liste') }}">Vis alle åpne avvik</a>.{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -1,4 +1,159 @@
-body { font-family: system-ui, sans-serif; margin: 0; }
-header { background: #1f2937; padding: 0.75rem 1.5rem; }
-header a { color: #fff; text-decoration: none; font-weight: 600; }
-main { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; }
+:root {
+  /* Bane NOR fargeprofil (documentation/BaneNOR fargeprofil.pdf) */
+  --marinebla: #142b49;   /* navigasjon, overskrifter */
+  --klar-bla: #005eb8;    /* primærknapper, lenker */
+  --lys-bla: #e8f2fc;     /* informasjonsfelt */
+  --hvit: #ffffff;        /* kort og bakgrunn */
+  --lys-gra: #f3f5f7;     /* sekundær bakgrunn */
+  --tekst: #202b38;       /* brødtekst og etiketter */
+
+  /* Supplementary (not in the profile) */
+  --klar-bla-hover: #004a93;
+  --feil: #b91c1c;
+  --feil-bg: #fee2e2;
+  --hoy: #9a3412;          /* alvorlighet «Høy» */
+  --dempet: #4b5563;
+  --border: #d5dbe2;
+}
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; margin: 0; color: var(--tekst); background: var(--lys-gra); }
+h1, h2, h3 { color: var(--marinebla); }
+a { color: var(--klar-bla); }
+:focus-visible { outline: 3px solid var(--klar-bla); outline-offset: 2px; }
+
+.topbar {
+  display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+  background: var(--marinebla); color: var(--hvit); padding: 0 1.5rem; min-height: 3.5rem;
+}
+.topbar a { color: var(--hvit); text-decoration: none; }
+.brand { font-weight: 700; font-size: 1.1rem; padding: 0.75rem 0; }
+
+.meny ul { display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+.meny a {
+  display: block; padding: 1rem 0.9rem; border-bottom: 3px solid transparent;
+}
+.meny a:hover { background: rgba(255, 255, 255, 0.08); }
+.meny a[aria-current="page"] { border-bottom-color: var(--hvit); font-weight: 600; }
+
+.user { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+.user small { display: block; opacity: 0.85; }
+.user form { margin: 0; }
+
+main { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+
+.card { background: var(--hvit); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
+.narrow { max-width: 420px; margin: 0 auto; }
+
+form label { display: block; margin-bottom: 1rem; font-weight: 500; }
+input, select, textarea {
+  display: block; width: 100%; margin-top: 0.25rem; padding: 0.6rem;
+  font: inherit; color: var(--tekst); background: var(--hvit);
+  border: 1px solid var(--border); border-radius: 6px;
+}
+button {
+  font: inherit; padding: 0.6rem 1.2rem; border: 0; border-radius: 6px;
+  background: var(--klar-bla); color: var(--hvit); cursor: pointer;
+}
+button:hover { background: var(--klar-bla-hover); }
+button.link, button.link:hover { background: none; padding: 0; color: inherit; text-decoration: underline; }
+
+.error { color: var(--feil); background: var(--feil-bg); padding: 0.6rem; border-radius: 6px; }
+.info { background: var(--lys-bla); padding: 0.75rem 1rem; border-radius: 6px; }
+.hint { margin-top: 1.5rem; color: var(--dempet); font-size: 0.9rem; }
+
+@media (max-width: 600px) {
+  .topbar { padding: 0 1rem; gap: 0 1rem; }
+  .meny { order: 3; width: 100%; overflow-x: auto; }
+  .meny a { padding: 0.75rem 0.6rem; white-space: nowrap; }
+  main { margin: 1rem auto; }
+}
+
+/* --- Buttons as links ---------------------------------------------------- */
+a.knapp {
+  display: inline-block; padding: 0.75rem 1.2rem; border-radius: 6px;
+  background: var(--klar-bla); color: var(--hvit); text-decoration: none; font-weight: 500;
+}
+a.knapp:hover { background: var(--klar-bla-hover); }
+.knapper { display: flex; align-items: center; gap: 1.5rem; margin-top: 1.5rem; }
+
+/* --- Forms ---------------------------------------------------------------- */
+.rad { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.feltfeil { display: block; margin-top: 0.25rem; color: var(--feil); font-weight: 400; font-size: 0.9rem; }
+[aria-invalid="true"] { border-color: var(--feil); border-width: 2px; }
+textarea { resize: vertical; }
+label small { font-weight: 400; color: var(--dempet); }
+
+/* --- Case page ------------------------------------------------------------ */
+.meta { margin: 0; color: var(--dempet); }
+.card h1 { margin-top: 0.25rem; }
+.fakta { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem 1.5rem; }
+.fakta dt { font-size: 0.85rem; color: var(--dempet); }
+.fakta dd { margin: 0; font-weight: 500; }
+.beskrivelse { white-space: pre-line; }
+
+.bilder { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.bilder img { width: 160px; height: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+
+.historikk { list-style: none; padding: 0; border-left: 3px solid var(--lys-bla); }
+.historikk li { padding: 0.25rem 0 0.75rem 1rem; }
+.historikk time { display: block; font-size: 0.85rem; color: var(--dempet); }
+.historikk p { margin: 0.25rem 0 0; }
+
+/* Status: always text + colour (fargeprofil: never colour alone). */
+.status {
+  display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
+  font-size: 0.85rem; font-weight: 600; border: 1px solid currentColor;
+  background: var(--lys-bla); color: var(--marinebla);
+}
+.status-eskalert { background: var(--feil-bg); color: var(--feil); }
+.status-lukket { background: var(--lys-gra); color: var(--dempet); }
+
+@media (max-width: 600px) {
+  .rad { grid-template-columns: 1fr; }
+  .card { padding: 1rem; }
+  button, a.knapp { width: 100%; text-align: center; }
+  .knapper { flex-direction: column; }
+}
+
+/* --- Avvik list ------------------------------------------------------------ */
+.sidehode { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sidehode h1 { margin: 0.5rem 0; }
+
+.filter {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0 1rem; align-items: end; margin: 1rem 0; padding: 1rem 1rem 0;
+}
+.filter .sok { grid-column: 1 / -1; }
+.filterknapper { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.antall { color: var(--dempet); margin: 0.5rem 0; }
+
+.avviksliste { width: 100%; border-collapse: collapse; background: var(--hvit); border: 1px solid var(--border); border-radius: 8px; }
+.avviksliste th, .avviksliste td { padding: 0.65rem 0.75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.avviksliste th { background: var(--marinebla); color: var(--hvit); font-weight: 600; font-size: 0.9rem; }
+.avviksliste tbody tr:hover { background: var(--lys-bla); }
+.avviksliste .sted { font-size: 0.85rem; color: var(--dempet); }
+.avviksliste td:first-child { color: var(--dempet); }
+.over-frist { box-shadow: inset 4px 0 0 var(--feil); }
+.frist { display: block; margin-top: 0.3rem; color: var(--feil); font-size: 0.85rem; font-weight: 600; }
+
+/* Severity: text + colour. Rang 1 = most severe. */
+.alvor { font-weight: 600; }
+.alvor-1 { color: var(--feil); }
+.alvor-2 { color: var(--hoy); }
+
+.sider { display: flex; justify-content: center; align-items: center; gap: 1.5rem; margin: 1.5rem 0; }
+
+/* Mobile: each row becomes a card. */
+@media (max-width: 800px) {
+  .avviksliste, .avviksliste tbody, .avviksliste tr, .avviksliste td { display: block; width: 100%; }
+  .avviksliste { border: 0; background: none; }
+  .avviksliste thead { position: absolute; left: -9999px; }
+  .avviksliste tr {
+    background: var(--hvit); border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 0.75rem; padding: 0.5rem 0;
+  }
+  .avviksliste td { border: 0; padding: 0.3rem 1rem; display: grid; grid-template-columns: 7rem 1fr; gap: 0.5rem; }
+  .avviksliste td::before { content: attr(data-label); color: var(--dempet); font-size: 0.85rem; }
+  .avviksliste td[data-label="Avvik"] { grid-template-columns: 1fr; }
+  .avviksliste td[data-label="Avvik"]::before { content: none; }
+}

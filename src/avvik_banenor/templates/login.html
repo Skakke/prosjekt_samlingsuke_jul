@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card narrow">
+  <h1>Logg inn</h1>
+
+  {% if error %}
+    <p class="error" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('login') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>
+      E-post
+      <input type="email" name="epost" value="{{ epost | default('') }}"
+             autocomplete="username" required autofocus>
+    </label>
+    <label>
+      Passord
+      <input type="password" name="passord" autocomplete="current-password" required>
+    </label>
+    <button type="submit">Logg inn</button>
+  </form>
+
+  <details class="hint">
+    <summary>Testbrukere (demo)</summary>
+    <p>E-post: <code>&lt;rolle&gt;@test.no</code>, passord: <code>passord</code></p>
+    <p>Roller: felttekniker, feltingenior, geolog, kvalitetsingenior, driftskoordinator, ledelse</p>
+  </details>
+</section>
+{% endblock %}
