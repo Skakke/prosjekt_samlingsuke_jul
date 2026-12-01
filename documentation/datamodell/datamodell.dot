@@ -1,8 +1,9 @@
 // Datamodell – RailTrack avvikshåndtering (Deviant Dynamics)
+// v2: oppdatert etter kundens vedlegg (roller, samarbeid i samme sak, faglige vurderinger)
 // Generer bilde: dot -Tsvg datamodell.dot -o datamodell.svg && dot -Tpng -Gdpi=150 datamodell.dot -o datamodell.png
 digraph datamodell {
   graph [rankdir=LR, splines=spline, nodesep=0.6, ranksep=1.2, bgcolor="white",
-         fontname="Helvetica", label="RailTrack – datamodell (Deviant Dynamics)", labelloc=t, fontsize=20];
+         fontname="Helvetica", label="RailTrack – datamodell v2 (Deviant Dynamics)", labelloc=t, fontsize=20];
   node  [shape=plaintext, fontname="Helvetica", fontsize=11];
   edge  [fontname="Helvetica", fontsize=10, color="#555555", arrowhead=crow, arrowtail=tee, dir=both];
 
@@ -36,8 +37,7 @@ digraph datamodell {
       <tr><td></td><td align="left">navn : text</td></tr>
       <tr><td align="left">UK</td><td align="left">epost : text</td></tr>
       <tr><td></td><td align="left">passord_hash : text</td></tr>
-      <tr><td></td><td align="left">rolle : enum (tekniker | koordinator | leder)</td></tr>
-      <tr><td align="left"><i>FK</i></td><td align="left">omrade_id → omrade.id</td></tr>
+      <tr><td></td><td align="left">rolle : enum<br align="left"/>(felttekniker | feltingenior | geolog |<br align="left"/> kvalitetsingenior | driftskoordinator | ledelse)<br align="left"/></td></tr>
     </table>>];
 
   avvik [label=<
@@ -47,14 +47,37 @@ digraph datamodell {
       <tr><td></td><td align="left">tittel : text</td></tr>
       <tr><td></td><td align="left">beskrivelse : text</td></tr>
       <tr><td></td><td align="left">lokasjon : text</td></tr>
-      <tr><td></td><td align="left">status : enum<br align="left"/>(ny | tildelt | under_arbeid | eskalert | utbedret | lukket)<br align="left"/></td></tr>
+      <tr><td></td><td align="left">status : enum<br align="left"/>(ny | tildelt | under_vurdering | under_utforelse |<br align="left"/> til_kontroll | eskalert | lukket)<br align="left"/></td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">kategori_id → kategori.id</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">alvorlighet_id → alvorlighet.id</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">omrade_id → omrade.id</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">registrert_av → bruker.id</td></tr>
-      <tr><td align="left"><i>FK</i></td><td align="left">tildelt_til → bruker.id (null)</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">ansvarlig_id → bruker.id (null)</td></tr>
       <tr><td></td><td align="left">opprettet : timestamp</td></tr>
       <tr><td></td><td align="left">oppdatert : timestamp</td></tr>
+    </table>>];
+
+  avvik_deltaker [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#2e7d32" colspan="2"><font color="white"><b>avvik_deltaker</b> (ny)</font></td></tr>
+      <tr><td align="left"><b>PK</b>, <i>FK</i></td><td align="left">avvik_id → avvik.id</td></tr>
+      <tr><td align="left"><b>PK</b>, <i>FK</i></td><td align="left">bruker_id → bruker.id</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">tildelt_av → bruker.id</td></tr>
+      <tr><td></td><td align="left">tildelt : timestamp</td></tr>
+    </table>>];
+
+  vurdering [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#2e7d32" colspan="2"><font color="white"><b>vurdering</b> (ny)</font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">avvik_id → avvik.id</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">bruker_id → bruker.id</td></tr>
+      <tr><td></td><td align="left">type : enum<br align="left"/>(teknisk | geologisk | kvalitetskontroll | utfort_tiltak)<br align="left"/></td></tr>
+      <tr><td></td><td align="left">funn : text</td></tr>
+      <tr><td></td><td align="left">risiko : enum (lav | middels | hoy) (null)</td></tr>
+      <tr><td></td><td align="left">anbefalt_tiltak : text (null)</td></tr>
+      <tr><td></td><td align="left">godkjent : bool (null)</td></tr>
+      <tr><td></td><td align="left">opprettet : timestamp</td></tr>
     </table>>];
 
   avvik_hendelse [label=<
@@ -63,7 +86,7 @@ digraph datamodell {
       <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">avvik_id → avvik.id</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">bruker_id → bruker.id</td></tr>
-      <tr><td></td><td align="left">type : enum<br align="left"/>(opprettet | statusendring | tildeling | kommentar | eskalering | vedlegg)<br align="left"/></td></tr>
+      <tr><td></td><td align="left">type : enum<br align="left"/>(opprettet | statusendring | tildeling | deltaker_lagt_til |<br align="left"/> alvorlighet_endret | vurdering | kommentar | eskalering | vedlegg)<br align="left"/></td></tr>
       <tr><td></td><td align="left">fra_verdi : text</td></tr>
       <tr><td></td><td align="left">til_verdi : text</td></tr>
       <tr><td></td><td align="left">kommentar : text</td></tr>
@@ -81,12 +104,15 @@ digraph datamodell {
     </table>>];
 
   // 1 : N  (tee = én, crow = mange)
-  omrade      -> bruker         [label="1:N"];
   omrade      -> avvik          [label="1:N"];
   kategori    -> avvik          [label="1:N"];
   alvorlighet -> avvik          [label="1:N"];
   bruker      -> avvik          [label="registrerer 1:N"];
-  bruker      -> avvik          [label="tildelt 0..1:N", style=dashed, arrowtail=teeodot];
+  bruker      -> avvik          [label="ansvarlig 0..1:N", style=dashed, arrowtail=teeodot];
+  avvik       -> avvik_deltaker [label="1:N"];
+  bruker      -> avvik_deltaker [label="deltar 1:N"];
+  avvik       -> vurdering      [label="1:N"];
+  bruker      -> vurdering      [label="1:N"];
   avvik       -> avvik_hendelse [label="1:N"];
   bruker      -> avvik_hendelse [label="1:N"];
   avvik       -> vedlegg        [label="1:N"];
