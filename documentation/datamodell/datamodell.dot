@@ -47,7 +47,7 @@ digraph datamodell {
       <tr><td></td><td align="left">tittel : text</td></tr>
       <tr><td></td><td align="left">beskrivelse : text</td></tr>
       <tr><td></td><td align="left">lokasjon : text</td></tr>
-      <tr><td></td><td align="left">status : enum</td></tr>
+      <tr><td></td><td align="left">status : enum<br align="left"/>(ny | tildelt | under_arbeid | eskalert | utbedret | lukket)<br align="left"/></td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">kategori_id → kategori.id</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">alvorlighet_id → alvorlighet.id</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">omrade_id → omrade.id</td></tr>
@@ -63,7 +63,7 @@ digraph datamodell {
       <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">avvik_id → avvik.id</td></tr>
       <tr><td align="left"><i>FK</i></td><td align="left">bruker_id → bruker.id</td></tr>
-      <tr><td></td><td align="left">type : enum</td></tr>
+      <tr><td></td><td align="left">type : enum<br align="left"/>(opprettet | statusendring | tildeling | kommentar | eskalering | vedlegg)<br align="left"/></td></tr>
       <tr><td></td><td align="left">fra_verdi : text</td></tr>
       <tr><td></td><td align="left">til_verdi : text</td></tr>
       <tr><td></td><td align="left">kommentar : text</td></tr>

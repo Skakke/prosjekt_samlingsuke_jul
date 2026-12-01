@@ -29,6 +29,16 @@ Kilde: [`datamodell.dot`](datamodell.dot). Bildet genereres på nytt med
 - **2NF:** Alle tabeller har en primærnøkkel med én kolonne, så delvise avhengigheter kan ikke oppstå.
 - **3NF:** Navn på område, kategori og alvorlighet lagres ett sted og refereres med fremmednøkkel. `avvik.omrade_id` beskriver hvor avviket ligger, ikke hvem som meldte det, og er derfor ikke en transitiv avhengighet via `bruker`.
 
+## Enum-verdier (forslag, bekreftes med kunden)
+| Enum | Verdier | Merknad |
+|---|---|---|
+| `bruker.rolle` | `tekniker`, `koordinator`, `leder` | Styrer tilgangskontrollen |
+| `avvik.status` | `ny`, `tildelt`, `under_arbeid`, `eskalert`, `utbedret`, `lukket` | `eskalert` settes av eskaleringsregelen. `utbedret` → `lukket` betyr at koordinatoren har kontrollert arbeidet. |
+| `avvik_hendelse.type` | `opprettet`, `statusendring`, `tildeling`, `kommentar`, `eskalering`, `vedlegg` | `fra_verdi` og `til_verdi` brukes ved statusendring og tildeling |
+
+Tillatte statusoverganger håndheves i backend:
+`ny → tildelt → under_arbeid → utbedret → lukket`. Fra `ny`, `tildelt` og `under_arbeid` kan saken gå til `eskalert`, og fra `eskalert` videre til `tildelt` eller `under_arbeid`. Fra `utbedret` kan saken gå tilbake til `under_arbeid` hvis den ikke godkjennes.
+
 ## Designvalg
 - **Bevisst denormalisering:** `avvik.status` lagrer gjeldende status, som også kan utledes fra `avvik_hendelse`. Det gir raske lister og filtre. Begge oppdateres i samme transaksjon.
 - **Enum eller oppslagstabell:** `rolle`, `status` og `hendelse.type` er enum, fordi koden har logikk knyttet til dem. `kategori` og `alvorlighet` er tabeller, fordi kunden eier verdiene og skal kunne endre dem uten kodeendring.
