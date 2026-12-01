@@ -1,48 +1,145 @@
 {% extends "base.html" %}
 
+{% macro personvalg(navn, personer, tom) %}
+  <select name="{{ navn }}" required>
+    <option value="">{{ tom }}</option>
+    {% for rolle, gruppe in personer | groupby("rolle") %}
+      <optgroup label="{{ rolle | rolle_navn }}">
+        {% for p in gruppe %}<option value="{{ p.id }}">{{ p.navn }}</option>{% endfor %}
+      </optgroup>
+    {% endfor %}
+  </select>
+{% endmacro %}
+
 {% block content %}
-<article class="card">
-  <p class="meta">Avvik #{{ avvik.id }}</p>
-  <h1>{{ avvik.tittel }}</h1>
-  <p><span class="status status-{{ avvik.status.value }}">{{ avvik.status | status_navn }}</span></p>
+<p class="tilbake"><a href="{{ url_for('avvik_liste') }}">← Til avvikslisten</a></p>
 
-  <dl class="fakta">
-    <div><dt>Område</dt><dd>{{ avvik.omrade.navn }}</dd></div>
-    <div><dt>Sted</dt><dd>{{ avvik.lokasjon }}</dd></div>
-    <div><dt>Kategori</dt><dd>{{ avvik.kategori.navn }}</dd></div>
-    <div><dt>Alvorlighet</dt><dd>{{ avvik.alvorlighet.navn }}</dd></div>
-    <div><dt>Registrert av</dt><dd>{{ avvik.registrert_av_bruker.navn }}</dd></div>
-    <div><dt>Registrert</dt><dd>{{ avvik.opprettet | tidspunkt }}</dd></div>
-    <div><dt>Ansvarlig</dt><dd>{{ avvik.ansvarlig.navn if avvik.ansvarlig else "Ikke tildelt" }}</dd></div>
-  </dl>
+<div class="sak">
+  <article class="card">
+    <p class="meta">Avvik #{{ avvik.id }}</p>
+    <h1>{{ avvik.tittel }}</h1>
+    <p>
+      <span class="status status-{{ avvik.status.value }}">{{ avvik.status | status_navn }}</span>
+      {% if avvik.over_frist %}<span class="frist inline">⚠ Over frist ({{ avvik.frist | tidspunkt }})</span>{% endif %}
+    </p>
 
-  <h2>Beskrivelse</h2>
-  <p class="beskrivelse">{{ avvik.beskrivelse }}</p>
+    <dl class="fakta">
+      <div><dt>Område</dt><dd>{{ avvik.omrade.navn }}</dd></div>
+      <div><dt>Sted</dt><dd>{{ avvik.lokasjon }}</dd></div>
+      <div><dt>Kategori</dt><dd>{{ avvik.kategori.navn }}</dd></div>
+      <div><dt>Alvorlighet</dt><dd><span class="alvor alvor-{{ avvik.alvorlighet.rang }}">{{ avvik.alvorlighet.navn }}</span></dd></div>
+      <div><dt>Registrert av</dt><dd>{{ avvik.registrert_av_bruker.navn }}</dd></div>
+      <div><dt>Registrert</dt><dd>{{ avvik.opprettet | tidspunkt }}</dd></div>
+      {% if avvik.status.value != "lukket" %}
+        <div><dt>Frist</dt><dd>{{ avvik.frist | tidspunkt }}</dd></div>
+      {% endif %}
+    </dl>
 
-  {% if avvik.vedlegg %}
-    <h2>Bilder</h2>
-    <ul class="bilder">
-      {% for v in avvik.vedlegg %}
-        <li>
-          <a href="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" target="_blank">
-            <img src="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" alt="{{ v.filnavn }}" loading="lazy">
-          </a>
+    <h2>Beskrivelse</h2>
+    <p class="beskrivelse">{{ avvik.beskrivelse }}</p>
+
+    {% if avvik.vedlegg %}
+      <h2>Bilder</h2>
+      <ul class="bilder">
+        {% for v in avvik.vedlegg %}
+          <li>
+            <a href="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" target="_blank">
+              <img src="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" alt="{{ v.filnavn }}" loading="lazy">
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <h2>Historikk</h2>
+    <ol class="historikk">
+      {% for h in avvik.hendelser | reverse %}
+        <li class="hendelse-{{ h.type.value }}">
+          <time>{{ h.tidspunkt | tidspunkt }} · {{ h.bruker.navn if h.bruker else "System" }}</time>
+          {% if h.type.value in ("statusendring", "eskalering") %}
+            <strong>{{ h.type | hendelse_navn }}:</strong> {{ h.fra_verdi | status_navn }} → {{ h.til_verdi | status_navn }}
+          {% elif h.type.value == "tildeling" %}
+            <strong>Ansvarlig:</strong> {{ h.til_verdi }}{% if h.fra_verdi %} (tidligere {{ h.fra_verdi }}){% endif %}
+          {% elif h.type.value in ("deltaker_lagt_til", "vedlegg") %}
+            <strong>{{ h.type | hendelse_navn }}:</strong> {{ h.til_verdi }}
+          {% else %}
+            <strong>{{ h.type | hendelse_navn }}</strong>
+          {% endif %}
+          {% if h.kommentar %}<p class="kommentar">{{ h.kommentar }}</p>{% endif %}
         </li>
       {% endfor %}
-    </ul>
-  {% endif %}
+    </ol>
+  </article>
 
-  <h2>Historikk</h2>
-  <ol class="historikk">
-    {% for h in avvik.hendelser %}
-      <li>
-        <time>{{ h.tidspunkt | tidspunkt }}</time>
-        <strong>{{ h.type | hendelse_navn }}</strong>
-        {% if h.til_verdi and h.type.value == "vedlegg" %}: {{ h.til_verdi }}{% endif %}
-        – {{ h.bruker.navn if h.bruker else "System" }}
-        {% if h.kommentar %}<p>{{ h.kommentar }}</p>{% endif %}
-      </li>
-    {% endfor %}
-  </ol>
-</article>
+  <aside class="panel" aria-label="Saksbehandling">
+    <section class="card">
+      <h2>Ansvar</h2>
+      <p class="etikett">Ansvarlig</p>
+      <p><strong>{{ avvik.ansvarlig.navn if avvik.ansvarlig else "Ikke tildelt" }}</strong>
+        {% if avvik.ansvarlig %}<small>{{ avvik.ansvarlig.rolle | rolle_navn }}</small>{% endif %}</p>
+
+      {% if kan_tildele %}
+        <form method="post" action="{{ url_for('sett_ansvarlig', avvik_id=avvik.id) }}" class="kompakt">
+          <label>
+            {{ "Bytt ansvarlig" if avvik.ansvarlig else "Tildel ansvarlig" }}
+            {{ personvalg("ansvarlig_id", ansvarlig_valg, "Velg person") }}
+          </label>
+          <button type="submit">{{ "Bytt" if avvik.ansvarlig else "Tildel" }}</button>
+        </form>
+      {% endif %}
+
+      <p class="etikett">Deltakere</p>
+      {% if avvik.deltakere %}
+        <ul class="deltakere">
+          {% for d in avvik.deltakere %}
+            <li>{{ d.bruker.navn }} <small>{{ d.bruker.rolle | rolle_navn }}</small></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="dempet">Ingen deltakere ennå.</p>
+      {% endif %}
+
+      {% if kan_tildele and deltaker_valg %}
+        <form method="post" action="{{ url_for('legg_til_deltaker', avvik_id=avvik.id) }}" class="kompakt">
+          <label>
+            Legg til fagperson
+            {{ personvalg("bruker_id", deltaker_valg, "Velg person") }}
+          </label>
+          <button type="submit" class="sekundar">Legg til</button>
+        </form>
+      {% endif %}
+    </section>
+
+    {% if statusvalg %}
+      <section class="card">
+        <h2>Neste steg</h2>
+        {% if avvik.status.value == "ny" and kan_tildele %}
+          <p class="info">Saken er ny. Tildel en ansvarlig under «Ansvar» for å starte behandlingen.</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('endre_status', avvik_id=avvik.id) }}" class="kompakt">
+          <input type="hidden" name="fra" value="{{ avvik.status.value }}">
+          <label>
+            Kommentar
+            {% if statusvalg | selectattr("krever_kommentar") | list %}
+              <small>(påkrevd ved {{ statusvalg | selectattr("krever_kommentar") | map(attribute="tekst") | map("lower") | join(" og ") }})</small>
+            {% else %}
+              <small>(valgfritt)</small>
+            {% endif %}
+            <textarea name="kommentar" rows="3" maxlength="2000"></textarea>
+          </label>
+          <div class="statusknapper">
+            {% for v in statusvalg %}
+              <button type="submit" name="til" value="{{ v.til.value }}"
+                      class="{{ 'fare' if v.krever_kommentar }}">
+                {{ v.tekst }}
+              </button>
+            {% endfor %}
+          </div>
+        </form>
+      </section>
+    {% elif avvik.status.value == "ny" and kan_tildele %}
+      <p class="info">Tildel en ansvarlig for å starte behandlingen.</p>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}

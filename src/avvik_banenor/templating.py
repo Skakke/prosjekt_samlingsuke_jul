@@ -57,9 +57,19 @@ def _meny(request: Request, user) -> list[dict]:
     return punkter
 
 
+FLASH_KEY = "flash"
+
+
+def flash(request: Request, tekst: str, type: str = "ok") -> None:
+    """Message shown once on the next page (after a redirect). type: ok | feil."""
+    # Reassign (not .append) so the session middleware sees the change.
+    request.session[FLASH_KEY] = [*request.session.get(FLASH_KEY, []), {"tekst": tekst, "type": type}]
+
+
 def _user_context(request: Request) -> dict:
     user = getattr(request.state, "user", None)
-    return {"current_user": user, "meny": _meny(request, user)}
+    meldinger = request.session.pop(FLASH_KEY, []) if "session" in request.scope else []
+    return {"current_user": user, "meny": _meny(request, user), "meldinger": meldinger}
 
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR, context_processors=[_user_context])

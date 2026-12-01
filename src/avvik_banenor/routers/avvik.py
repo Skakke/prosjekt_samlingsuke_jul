@@ -7,7 +7,15 @@ from sqlalchemy.orm import selectinload
 from avvik_banenor.auth import KAN_REGISTRERE, CurrentUser, require_roles
 from avvik_banenor.config import settings
 from avvik_banenor.db import DbSession
-from avvik_banenor.models import Avvik, AvvikHendelse, AvvikStatus, Bruker, Vedlegg
+from avvik_banenor.models import (
+    Avvik,
+    AvvikDeltaker,
+    AvvikHendelse,
+    AvvikStatus,
+    Bruker,
+    Vedlegg,
+)
+from avvik_banenor.services import saksbehandling as sb
 from avvik_banenor.services.avvik import (
     BILDE_TYPER,
     SORTERINGER,
@@ -18,7 +26,7 @@ from avvik_banenor.services.avvik import (
     skjema_valg,
     sok_avvik,
 )
-from avvik_banenor.templating import templates
+from avvik_banenor.templating import STATUS_NAVN, flash, templates
 
 router = APIRouter(tags=["avvik"])
 
@@ -137,21 +145,111 @@ def ny_avvik(
     )
 
 
-@router.get("/avvik/{avvik_id}", response_class=HTMLResponse)
-def vis_avvik(request: Request, db: DbSession, user: CurrentUser, avvik_id: int):
+def _hent_avvik(db, avvik_id: int, for_update: bool = False) -> Avvik:
     avvik = db.get(
         Avvik,
         avvik_id,
+        with_for_update=for_update,  # lock the row while changing it
         options=[
             selectinload(Avvik.hendelser).selectinload(AvvikHendelse.bruker),
             selectinload(Avvik.vedlegg),
+            selectinload(Avvik.deltakere).selectinload(AvvikDeltaker.bruker),
         ],
     )
     if avvik is None:
         raise HTTPException(status_code=404)
+    return avvik
+
+
+@router.get("/avvik/{avvik_id}", response_class=HTMLResponse)
+def vis_avvik(request: Request, db: DbSession, user: CurrentUser, avvik_id: int):
+    avvik = _hent_avvik(db, avvik_id)
+    kan_tildele = sb.kan_tildele(user) and avvik.status != AvvikStatus.LUKKET
+    personer = sb.fagpersoner(db) if kan_tildele else []
+    opptatt = {avvik.ansvarlig_id} | {d.bruker_id for d in avvik.deltakere}
     return templates.TemplateResponse(
-        request, "avvik/vis.html", {"title": f"Avvik #{avvik.id}", "avvik": avvik}
+        request,
+        "avvik/vis.html",
+        {
+            "title": f"Avvik #{avvik.id}",
+            "avvik": avvik,
+            "kan_tildele": kan_tildele,
+            "ansvarlig_valg": [p for p in personer if p.id != avvik.ansvarlig_id],
+            "deltaker_valg": [p for p in personer if p.id not in opptatt],
+            "statusvalg": [
+                {
+                    "til": til,
+                    "tekst": sb.knappetekst(avvik.status, til),
+                    "krever_kommentar": (avvik.status, til) in sb.KREVER_KOMMENTAR,
+                }
+                for til in sb.mulige_statuser(avvik, user)
+            ],
+        },
     )
+
+
+def _tilbake(request: Request, avvik_id: int) -> RedirectResponse:
+    return RedirectResponse(
+        request.url_for("vis_avvik", avvik_id=avvik_id), status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+@router.post("/avvik/{avvik_id}/ansvarlig")
+def sett_ansvarlig(
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    avvik_id: int,
+    ansvarlig_id: Annotated[str, Form()] = "",
+):
+    avvik = _hent_avvik(db, avvik_id, for_update=True)
+    try:
+        sb.sett_ansvarlig(db, avvik, user, _to_int(ansvarlig_id))
+        flash(request, f"{avvik.ansvarlig.navn} er satt som ansvarlig.")
+    except sb.RegelFeil as e:
+        db.rollback()
+        flash(request, str(e), "feil")
+    return _tilbake(request, avvik_id)
+
+
+@router.post("/avvik/{avvik_id}/deltakere")
+def legg_til_deltaker(
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    avvik_id: int,
+    bruker_id: Annotated[str, Form()] = "",
+):
+    avvik = _hent_avvik(db, avvik_id, for_update=True)
+    try:
+        sb.legg_til_deltaker(db, avvik, user, _to_int(bruker_id))
+        flash(request, "Deltaker lagt til.")
+    except sb.RegelFeil as e:
+        db.rollback()
+        flash(request, str(e), "feil")
+    return _tilbake(request, avvik_id)
+
+
+@router.post("/avvik/{avvik_id}/status")
+def endre_status(
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    avvik_id: int,
+    til: Annotated[str, Form()] = "",
+    fra: Annotated[str, Form()] = "",
+    kommentar: Annotated[str, Form()] = "",
+):
+    avvik = _hent_avvik(db, avvik_id, for_update=True)
+    try:
+        if til not in AvvikStatus or fra not in AvvikStatus:
+            raise sb.RegelFeil("Ugyldig status.")
+        sb.endre_status(db, avvik, user, AvvikStatus(til), AvvikStatus(fra), kommentar)
+        flash(request, f"Status endret til «{STATUS_NAVN[til]}».")
+    except sb.RegelFeil as e:
+        db.rollback()
+        flash(request, str(e), "feil")
+    return _tilbake(request, avvik_id)
 
 
 @router.get("/vedlegg/{vedlegg_id}")

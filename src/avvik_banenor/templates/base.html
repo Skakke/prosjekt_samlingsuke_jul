@@ -32,6 +32,9 @@
     {% endif %}
   </header>
   <main>
+    {% for m in meldinger %}
+      <p class="flash flash-{{ m.type }}" role="{{ 'alert' if m.type == 'feil' else 'status' }}">{{ m.tekst }}</p>
+    {% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>

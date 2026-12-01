@@ -157,3 +157,37 @@ label small { font-weight: 400; color: var(--dempet); }
   .avviksliste td[data-label="Avvik"] { grid-template-columns: 1fr; }
   .avviksliste td[data-label="Avvik"]::before { content: none; }
 }
+
+/* --- Flash messages ----------------------------------------------------------- */
+.flash { padding: 0.75rem 1rem; border-radius: 6px; margin: 0 0 1rem; font-weight: 500; }
+.flash-ok { background: var(--lys-bla); color: var(--marinebla); border-left: 4px solid var(--klar-bla); }
+.flash-feil { background: var(--feil-bg); color: var(--feil); border-left: 4px solid var(--feil); }
+
+/* --- Case page: content + side panel ----------------------------------------- */
+.tilbake { margin: 0 0 1rem; }
+.sak { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 1rem; }
+.panel h2 { margin-top: 0; font-size: 1.15rem; }
+.panel small { display: block; color: var(--dempet); }
+.etikett { margin: 1rem 0 0.25rem; font-size: 0.85rem; color: var(--dempet); }
+.etikett:first-of-type { margin-top: 0; }
+.panel p { margin-top: 0; }
+.dempet { color: var(--dempet); }
+.deltakere { list-style: none; padding: 0; margin: 0 0 0.5rem; }
+.deltakere li { padding: 0.35rem 0; border-bottom: 1px solid var(--lys-gra); }
+.kompakt { margin: 0.5rem 0 0.75rem; }
+.kompakt label { margin-bottom: 0.5rem; font-size: 0.9rem; }
+.statusknapper { display: flex; flex-direction: column; gap: 0.5rem; }
+.statusknapper button { width: 100%; text-align: left; }
+button.sekundar { background: var(--hvit); color: var(--klar-bla); border: 1px solid var(--klar-bla); }
+button.sekundar:hover { background: var(--lys-bla); }
+button.fare { background: var(--hvit); color: var(--feil); border: 1px solid var(--feil); }
+button.fare:hover { background: var(--feil-bg); }
+.frist.inline { display: inline; margin-left: 0.75rem; }
+.historikk .kommentar { background: var(--lys-gra); padding: 0.5rem 0.75rem; border-radius: 6px; white-space: pre-line; }
+.historikk .hendelse-eskalering { border-left: 3px solid var(--feil); margin-left: -3px; }
+
+@media (max-width: 900px) {
+  .sak { grid-template-columns: 1fr; }
+  .panel { position: static; order: -1; }  /* actions first on mobile */
+}
