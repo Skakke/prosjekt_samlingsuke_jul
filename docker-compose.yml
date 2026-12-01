@@ -1,0 +1,26 @@
+# PostgreSQL for lokal utvikling.
+# Start:  docker compose up -d
+# Stopp:  docker compose down        (data beholdes i volumet)
+# Nullstill database: docker compose down -v
+services:
+  db:
+    image: postgres:17
+    container_name: railtrack-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-railtrack}
+      POSTGRES_USER: ${POSTGRES_USER:-railtrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-railtrack}
+      TZ: Europe/Oslo
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
