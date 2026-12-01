@@ -1,0 +1,93 @@
+// Datamodell – RailTrack avvikshåndtering (Deviant Dynamics)
+// Generer bilde: dot -Tsvg datamodell.dot -o datamodell.svg && dot -Tpng -Gdpi=150 datamodell.dot -o datamodell.png
+digraph datamodell {
+  graph [rankdir=LR, splines=spline, nodesep=0.6, ranksep=1.2, bgcolor="white",
+         fontname="Helvetica", label="RailTrack – datamodell (Deviant Dynamics)", labelloc=t, fontsize=20];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10, color="#555555", arrowhead=crow, arrowtail=tee, dir=both];
+
+  omrade [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#1f4e79" colspan="2"><font color="white"><b>omrade</b></font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td align="left">UK</td><td align="left">navn : text</td></tr>
+    </table>>];
+
+  kategori [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#1f4e79" colspan="2"><font color="white"><b>kategori</b></font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td align="left">UK</td><td align="left">navn : text</td></tr>
+    </table>>];
+
+  alvorlighet [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#1f4e79" colspan="2"><font color="white"><b>alvorlighet</b></font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td align="left">UK</td><td align="left">navn : text</td></tr>
+      <tr><td></td><td align="left">rang : int</td></tr>
+      <tr><td></td><td align="left">frist_timer : int</td></tr>
+    </table>>];
+
+  bruker [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#1f4e79" colspan="2"><font color="white"><b>bruker</b></font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td></td><td align="left">navn : text</td></tr>
+      <tr><td align="left">UK</td><td align="left">epost : text</td></tr>
+      <tr><td></td><td align="left">passord_hash : text</td></tr>
+      <tr><td></td><td align="left">rolle : enum (tekniker | koordinator | leder)</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">omrade_id → omrade.id</td></tr>
+    </table>>];
+
+  avvik [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#c55a11" colspan="2"><font color="white"><b>avvik</b></font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td></td><td align="left">tittel : text</td></tr>
+      <tr><td></td><td align="left">beskrivelse : text</td></tr>
+      <tr><td></td><td align="left">lokasjon : text</td></tr>
+      <tr><td></td><td align="left">status : enum</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">kategori_id → kategori.id</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">alvorlighet_id → alvorlighet.id</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">omrade_id → omrade.id</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">registrert_av → bruker.id</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">tildelt_til → bruker.id (null)</td></tr>
+      <tr><td></td><td align="left">opprettet : timestamp</td></tr>
+      <tr><td></td><td align="left">oppdatert : timestamp</td></tr>
+    </table>>];
+
+  avvik_hendelse [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#1f4e79" colspan="2"><font color="white"><b>avvik_hendelse</b></font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">avvik_id → avvik.id</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">bruker_id → bruker.id</td></tr>
+      <tr><td></td><td align="left">type : enum</td></tr>
+      <tr><td></td><td align="left">fra_verdi : text</td></tr>
+      <tr><td></td><td align="left">til_verdi : text</td></tr>
+      <tr><td></td><td align="left">kommentar : text</td></tr>
+      <tr><td></td><td align="left">tidspunkt : timestamp</td></tr>
+    </table>>];
+
+  vedlegg [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#1f4e79" colspan="2"><font color="white"><b>vedlegg</b></font></td></tr>
+      <tr><td align="left"><b>PK</b></td><td align="left">id : int</td></tr>
+      <tr><td align="left"><i>FK</i></td><td align="left">avvik_id → avvik.id</td></tr>
+      <tr><td></td><td align="left">filnavn : text</td></tr>
+      <tr><td></td><td align="left">sti : text</td></tr>
+      <tr><td></td><td align="left">opplastet : timestamp</td></tr>
+    </table>>];
+
+  // 1 : N  (tee = én, crow = mange)
+  omrade      -> bruker         [label="1:N"];
+  omrade      -> avvik          [label="1:N"];
+  kategori    -> avvik          [label="1:N"];
+  alvorlighet -> avvik          [label="1:N"];
+  bruker      -> avvik          [label="registrerer 1:N"];
+  bruker      -> avvik          [label="tildelt 0..1:N", style=dashed, arrowtail=teeodot];
+  avvik       -> avvik_hendelse [label="1:N"];
+  bruker      -> avvik_hendelse [label="1:N"];
+  avvik       -> vedlegg        [label="1:N"];
+}
