@@ -191,3 +191,30 @@ button.fare:hover { background: var(--feil-bg); }
   .sak { grid-template-columns: 1fr; }
   .panel { position: static; order: -1; }  /* actions first on mobile */
 }
+
+/* --- Professional assessments -------------------------------------------------- */
+.vurderinger { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.vurdering { border: 1px solid var(--border); border-left: 4px solid var(--klar-bla); border-radius: 6px; padding: 0.75rem 1rem; }
+.vurdering-geologisk { border-left-color: var(--marinebla); }
+.vurdering-kvalitetskontroll { border-left-color: var(--dempet); }
+.vurdering-hode { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.vurdering-meta { margin: 0.2rem 0 0.5rem; font-size: 0.85rem; color: var(--dempet); }
+.vurdering-tekst { white-space: pre-line; margin: 0 0 0.5rem; }
+.vurdering .etikett { margin-top: 0.5rem; }
+
+/* Risk and approval: always text, colour only as support. */
+.risiko, .godkjent { font-size: 0.85rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 4px; border: 1px solid currentColor; }
+.risiko-lav { color: var(--marinebla); background: var(--lys-bla); }
+.risiko-middels { color: var(--hoy); background: var(--hvit); }
+.risiko-hoy { color: var(--feil); background: var(--feil-bg); }
+.godkjent-ja { color: var(--marinebla); background: var(--lys-bla); }
+.godkjent-nei { color: var(--feil); background: var(--feil-bg); }
+
+.vurderingsskjema { margin: 1rem 0 0.5rem; background: var(--lys-gra); }
+.vurderingsskjema h3 { margin-top: 0; color: var(--marinebla); }
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+legend { font-weight: 500; margin-bottom: 0.4rem; }
+fieldset[aria-invalid="true"] legend { color: var(--feil); }
+.radiorad { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+label.radio { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 400; }
+label.radio input { width: auto; margin: 0; accent-color: var(--klar-bla); }

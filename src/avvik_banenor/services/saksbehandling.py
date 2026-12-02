@@ -1,4 +1,4 @@
-"""Case handling: assignment, participants and status flow.
+"""Case handling: assignment, participants, status flow and professional assessments.
 
 All rules for *who may do what* live here, so they are easy to change after the
 follow-up meeting with the customer. The flow follows datamodell.md:
@@ -9,6 +9,7 @@ follow-up meeting with the customer. The flow follows datamodell.md:
     any open status → eskalert → tildelt
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -22,7 +23,10 @@ from avvik_banenor.models import (
     AvvikStatus,
     Bruker,
     HendelseType,
+    Risiko,
     Rolle,
+    Vurdering,
+    VurderingType,
 )
 
 S = AvvikStatus
@@ -91,8 +95,8 @@ def kan_endre_status(avvik: Avvik, bruker: Bruker, til: AvvikStatus) -> bool:
     if til in (S.LUKKET, S.ESKALERT) or avvik.status == S.ESKALERT:
         return False  # only the coordinator closes and escalates
     if avvik.status == S.TIL_KONTROLL:
-        # Quality control: only the quality engineer approves/rejects.
-        return bruker.rolle == Rolle.KVALITETSINGENIOR
+        # Quality control: only a quality engineer in the case approves/rejects.
+        return bruker.rolle == Rolle.KVALITETSINGENIOR and er_involvert(avvik, bruker)
     # Ordinary progress: the responsible person and participants in the case.
     return er_involvert(avvik, bruker)
 
@@ -189,3 +193,79 @@ def fagpersoner(db: Session) -> list[Bruker]:
             select(Bruker).where(Bruker.rolle != Rolle.LEDELSE).order_by(Bruker.rolle, Bruker.navn)
         )
     )
+
+
+# --- Professional assessments (customer steps 03–05) --------------------------
+
+# Each professional role documents one kind of assessment.
+VURDERING_FOR_ROLLE: dict[Rolle, VurderingType] = {
+    Rolle.FELTINGENIOR: VurderingType.TEKNISK,
+    Rolle.GEOLOG: VurderingType.GEOLOGISK,
+    Rolle.KVALITETSINGENIOR: VurderingType.KVALITETSKONTROLL,
+    Rolle.FELTTEKNIKER: VurderingType.UTFORT_TILTAK,
+}
+
+# Which fields each type uses (see «Én tabell for vurderinger» in datamodell.md).
+MED_RISIKO = {VurderingType.TEKNISK, VurderingType.GEOLOGISK}
+MED_TILTAK = {VurderingType.TEKNISK, VurderingType.GEOLOGISK}
+MED_GODKJENT = {VurderingType.KVALITETSKONTROLL}
+
+TEKST_MAX = 5000
+
+
+def kan_vurdere(avvik: Avvik, bruker: Bruker) -> VurderingType | None:
+    """The assessment type this user may add to this case, or None."""
+    type = VURDERING_FOR_ROLLE.get(bruker.rolle)
+    if type is None or avvik.status == S.LUKKET or not er_involvert(avvik, bruker):
+        return None
+    return type
+
+
+@dataclass
+class VurderingSkjema:
+    funn: str = ""
+    risiko: str = ""
+    anbefalt_tiltak: str = ""
+    godkjent: str = ""  # "ja" | "nei" | ""
+
+    def __post_init__(self):
+        self.funn = self.funn.strip()
+        self.anbefalt_tiltak = self.anbefalt_tiltak.strip()
+
+    def valider(self, type: VurderingType) -> dict[str, str]:
+        feil = {}
+        if not self.funn:
+            feil["funn"] = (
+                "Beskriv hva som er gjort." if type == VurderingType.UTFORT_TILTAK
+                else "Beskriv funn og vurdering."
+            )
+        elif len(self.funn) > TEKST_MAX:
+            feil["funn"] = f"Maks {TEKST_MAX} tegn."
+        if type in MED_RISIKO and self.risiko not in Risiko:
+            feil["risiko"] = "Velg risikonivå."
+        if len(self.anbefalt_tiltak) > TEKST_MAX:
+            feil["anbefalt_tiltak"] = f"Maks {TEKST_MAX} tegn."
+        if type in MED_GODKJENT and self.godkjent not in ("ja", "nei"):
+            feil["godkjent"] = "Velg om dokumentasjonen er godkjent."
+        return feil
+
+
+def legg_til_vurdering(db: Session, avvik: Avvik, bruker: Bruker, skjema: VurderingSkjema) -> Vurdering:
+    """Call `skjema.valider(type)` first."""
+    type = kan_vurdere(avvik, bruker)
+    if type is None:
+        raise Forbidden()
+
+    vurdering = Vurdering(
+        avvik_id=avvik.id,
+        bruker_id=bruker.id,
+        type=type,
+        funn=skjema.funn,
+        risiko=Risiko(skjema.risiko) if type in MED_RISIKO else None,
+        anbefalt_tiltak=(skjema.anbefalt_tiltak or None) if type in MED_TILTAK else None,
+        godkjent=(skjema.godkjent == "ja") if type in MED_GODKJENT else None,
+    )
+    db.add(vurdering)
+    _logg(db, avvik, bruker, HendelseType.VURDERING, til_verdi=type.value)
+    db.commit()
+    return vurdering

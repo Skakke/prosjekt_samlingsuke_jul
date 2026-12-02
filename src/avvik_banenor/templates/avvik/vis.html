@@ -11,6 +11,14 @@
   </select>
 {% endmacro %}
 
+{% macro feltfeil(navn) -%}
+  {% if vurdering_feil[navn] %}<span class="feltfeil" id="v-{{ navn }}-feil">{{ vurdering_feil[navn] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro aria(navn) -%}
+  {% if vurdering_feil[navn] %}aria-invalid="true" aria-describedby="v-{{ navn }}-feil"{% endif %}
+{%- endmacro %}
+
 {% block content %}
 <p class="tilbake"><a href="{{ url_for('avvik_liste') }}">← Til avvikslisten</a></p>
 
@@ -51,6 +59,84 @@
       </ul>
     {% endif %}
 
+    <h2 id="vurderinger">Faglige vurderinger</h2>
+    {% if avvik.vurderinger %}
+      <ul class="vurderinger">
+        {% for v in avvik.vurderinger %}
+          <li class="vurdering vurdering-{{ v.type.value }}">
+            <div class="vurdering-hode">
+              <strong>{{ v.type | vurdering_navn }}</strong>
+              {% if v.risiko %}<span class="risiko risiko-{{ v.risiko.value }}">Risiko: {{ v.risiko | risiko_navn }}</span>{% endif %}
+              {% if v.godkjent is not none %}
+                <span class="godkjent godkjent-{{ 'ja' if v.godkjent else 'nei' }}">{{ "✓ Godkjent" if v.godkjent else "✗ Ikke godkjent" }}</span>
+              {% endif %}
+            </div>
+            <p class="vurdering-meta">{{ v.bruker.navn }} ({{ v.bruker.rolle | rolle_navn }}) · {{ v.opprettet | tidspunkt }}</p>
+            <p class="vurdering-tekst">{{ v.funn }}</p>
+            {% if v.anbefalt_tiltak %}
+              <p class="etikett">Anbefalt tiltak</p>
+              <p class="vurdering-tekst">{{ v.anbefalt_tiltak }}</p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="dempet">Ingen faglige vurderinger ennå.</p>
+    {% endif %}
+
+    {% if vurderingstype %}
+      <form method="post" action="{{ url_for('ny_vurdering', avvik_id=avvik.id) }}#vurderinger"
+            class="card vurderingsskjema" novalidate>
+        <h3>Ny {{ (vurderingstype | vurdering_navn) | lower }}</h3>
+
+        {% if vurdering_feil %}
+          <p class="error" role="alert">Vurderingen ble ikke lagret. Rett feilene under.</p>
+        {% endif %}
+
+        <label>
+          {{ "Hva er gjort?" if vurderingstype.value == "utfort_tiltak" else "Funn og vurdering" }}
+          <textarea name="funn" rows="4" maxlength="5000" required {{ aria('funn') }}>{{ vurdering.funn }}</textarea>
+          {{ feltfeil('funn') }}
+        </label>
+
+        {% if med_risiko %}
+          <fieldset {{ aria('risiko') }}>
+            <legend>Risiko</legend>
+            <div class="radiorad">
+              {% for r in risikonivaer %}
+                <label class="radio">
+                  <input type="radio" name="risiko" value="{{ r.value }}" {% if vurdering.risiko == r.value %}checked{% endif %}>
+                  {{ r | risiko_navn }}
+                </label>
+              {% endfor %}
+            </div>
+            {{ feltfeil('risiko') }}
+          </fieldset>
+        {% endif %}
+
+        {% if med_tiltak %}
+          <label>
+            Anbefalt tiltak <small>(valgfritt)</small>
+            <textarea name="anbefalt_tiltak" rows="3" maxlength="5000" {{ aria('anbefalt_tiltak') }}>{{ vurdering.anbefalt_tiltak }}</textarea>
+            {{ feltfeil('anbefalt_tiltak') }}
+          </label>
+        {% endif %}
+
+        {% if med_godkjent %}
+          <fieldset {{ aria('godkjent') }}>
+            <legend>Er dokumentasjonen tilstrekkelig?</legend>
+            <div class="radiorad">
+              <label class="radio"><input type="radio" name="godkjent" value="ja" {% if vurdering.godkjent == "ja" %}checked{% endif %}> Godkjent</label>
+              <label class="radio"><input type="radio" name="godkjent" value="nei" {% if vurdering.godkjent == "nei" %}checked{% endif %}> Ikke godkjent</label>
+            </div>
+            {{ feltfeil('godkjent') }}
+          </fieldset>
+        {% endif %}
+
+        <button type="submit">Lagre {{ (vurderingstype | vurdering_navn) | lower }}</button>
+      </form>
+    {% endif %}
+
     <h2>Historikk</h2>
     <ol class="historikk">
       {% for h in avvik.hendelser | reverse %}
@@ -60,6 +146,8 @@
             <strong>{{ h.type | hendelse_navn }}:</strong> {{ h.fra_verdi | status_navn }} → {{ h.til_verdi | status_navn }}
           {% elif h.type.value == "tildeling" %}
             <strong>Ansvarlig:</strong> {{ h.til_verdi }}{% if h.fra_verdi %} (tidligere {{ h.fra_verdi }}){% endif %}
+          {% elif h.type.value == "vurdering" %}
+            <strong>Vurdering:</strong> {{ h.til_verdi | vurdering_navn }}
           {% elif h.type.value in ("deltaker_lagt_til", "vedlegg") %}
             <strong>{{ h.type | hendelse_navn }}:</strong> {{ h.til_verdi }}
           {% else %}

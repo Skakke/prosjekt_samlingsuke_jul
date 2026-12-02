@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from sqlalchemy.orm import selectinload
 
-from avvik_banenor.auth import KAN_REGISTRERE, CurrentUser, require_roles
+from avvik_banenor.auth import KAN_REGISTRERE, CurrentUser, Forbidden, require_roles
 from avvik_banenor.config import settings
 from avvik_banenor.db import DbSession
 from avvik_banenor.models import (
@@ -13,7 +13,9 @@ from avvik_banenor.models import (
     AvvikHendelse,
     AvvikStatus,
     Bruker,
+    Risiko,
     Vedlegg,
+    Vurdering,
 )
 from avvik_banenor.services import saksbehandling as sb
 from avvik_banenor.services.avvik import (
@@ -26,7 +28,7 @@ from avvik_banenor.services.avvik import (
     skjema_valg,
     sok_avvik,
 )
-from avvik_banenor.templating import STATUS_NAVN, flash, templates
+from avvik_banenor.templating import STATUS_NAVN, VURDERING_NAVN, flash, templates
 
 router = APIRouter(tags=["avvik"])
 
@@ -154,6 +156,7 @@ def _hent_avvik(db, avvik_id: int, for_update: bool = False) -> Avvik:
             selectinload(Avvik.hendelser).selectinload(AvvikHendelse.bruker),
             selectinload(Avvik.vedlegg),
             selectinload(Avvik.deltakere).selectinload(AvvikDeltaker.bruker),
+            selectinload(Avvik.vurderinger).selectinload(Vurdering.bruker),
         ],
     )
     if avvik is None:
@@ -161,12 +164,11 @@ def _hent_avvik(db, avvik_id: int, for_update: bool = False) -> Avvik:
     return avvik
 
 
-@router.get("/avvik/{avvik_id}", response_class=HTMLResponse)
-def vis_avvik(request: Request, db: DbSession, user: CurrentUser, avvik_id: int):
-    avvik = _hent_avvik(db, avvik_id)
+def _saksside(request, db, user, avvik, vurdering=None, vurdering_feil=None, status_code=200):
     kan_tildele = sb.kan_tildele(user) and avvik.status != AvvikStatus.LUKKET
     personer = sb.fagpersoner(db) if kan_tildele else []
     opptatt = {avvik.ansvarlig_id} | {d.bruker_id for d in avvik.deltakere}
+    vurderingstype = sb.kan_vurdere(avvik, user)
     return templates.TemplateResponse(
         request,
         "avvik/vis.html",
@@ -184,8 +186,51 @@ def vis_avvik(request: Request, db: DbSession, user: CurrentUser, avvik_id: int)
                 }
                 for til in sb.mulige_statuser(avvik, user)
             ],
+            "vurderingstype": vurderingstype,
+            "med_risiko": vurderingstype in sb.MED_RISIKO,
+            "med_tiltak": vurderingstype in sb.MED_TILTAK,
+            "med_godkjent": vurderingstype in sb.MED_GODKJENT,
+            "risikonivaer": list(Risiko),
+            "vurdering": vurdering or sb.VurderingSkjema(),
+            "vurdering_feil": vurdering_feil or {},
         },
+        status_code=status_code,
     )
+
+
+@router.get("/avvik/{avvik_id}", response_class=HTMLResponse)
+def vis_avvik(request: Request, db: DbSession, user: CurrentUser, avvik_id: int):
+    return _saksside(request, db, user, _hent_avvik(db, avvik_id))
+
+
+@router.post("/avvik/{avvik_id}/vurderinger", response_class=HTMLResponse)
+def ny_vurdering(
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    avvik_id: int,
+    funn: Annotated[str, Form()] = "",
+    risiko: Annotated[str, Form()] = "",
+    anbefalt_tiltak: Annotated[str, Form()] = "",
+    godkjent: Annotated[str, Form()] = "",
+):
+    avvik = _hent_avvik(db, avvik_id, for_update=True)
+    type = sb.kan_vurdere(avvik, user)
+    if type is None:
+        raise Forbidden()
+    skjema = sb.VurderingSkjema(
+        funn=funn, risiko=risiko, anbefalt_tiltak=anbefalt_tiltak, godkjent=godkjent
+    )
+    feil = skjema.valider(type)
+    if feil:
+        db.rollback()  # release the row lock before rendering
+        return _saksside(
+            request, db, user, _hent_avvik(db, avvik_id), skjema, feil,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
+    sb.legg_til_vurdering(db, avvik, user, skjema)
+    flash(request, f"{VURDERING_NAVN[type]} er lagret.")
+    return _tilbake(request, avvik_id)
 
 
 def _tilbake(request: Request, avvik_id: int) -> RedirectResponse:

@@ -56,6 +56,14 @@ def _meny(request: Request, user) -> list[dict]:
         )
     return punkter
 
+VURDERING_NAVN = {
+    "teknisk": "Teknisk vurdering",
+    "geologisk": "Geologisk vurdering",
+    "kvalitetskontroll": "Kvalitetskontroll",
+    "utfort_tiltak": "Utført tiltak",
+}
+
+RISIKO_NAVN = {"lav": "Lav", "middels": "Middels", "hoy": "Høy"}
 
 FLASH_KEY = "flash"
 
@@ -75,6 +83,8 @@ def _user_context(request: Request) -> dict:
 templates = Jinja2Templates(directory=TEMPLATES_DIR, context_processors=[_user_context])
 templates.env.filters["rolle_navn"] = lambda v: ROLLE_NAVN.get(str(v), str(v))
 templates.env.filters["status_navn"] = lambda v: STATUS_NAVN.get(str(v), str(v))
+templates.env.filters["vurdering_navn"] = lambda v: VURDERING_NAVN.get(str(v), str(v))
+templates.env.filters["risiko_navn"] = lambda v: RISIKO_NAVN.get(str(v), str(v))
 templates.env.filters["hendelse_navn"] = lambda v: HENDELSE_NAVN.get(str(v), str(v))
 
 
