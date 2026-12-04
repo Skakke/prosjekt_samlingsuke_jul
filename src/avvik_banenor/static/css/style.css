@@ -13,13 +13,32 @@
   --feil-bg: #fee2e2;
   --hoy: #9a3412;          /* alvorlighet «Høy» */
   --dempet: #4b5563;
-  --border: #d5dbe2;
+  --border: #d5dbe2;       /* decorative borders only (cards, tables) */
+  --felt-kant: #6b7785;    /* form field borders: 4.56:1 on white (WCAG 1.4.11) */
 }
 * { box-sizing: border-box; }
 body { font-family: system-ui, sans-serif; margin: 0; color: var(--tekst); background: var(--lys-gra); }
 h1, h2, h3 { color: var(--marinebla); }
 a { color: var(--klar-bla); }
 :focus-visible { outline: 3px solid var(--klar-bla); outline-offset: 2px; }
+/* Blue focus ring is only 2.24:1 on the navy top bar – use white there (14.27:1). */
+.topbar :focus-visible { outline-color: var(--hvit); }
+
+/* Visually hidden, still read by screen readers. */
+.skjult {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Skip link: hidden until it receives keyboard focus (WCAG 2.4.1). */
+.hopp-lenke {
+  position: absolute; left: 1rem; top: -4rem; z-index: 100;
+  padding: 0.75rem 1rem; border-radius: 6px;
+  background: var(--hvit); color: var(--marinebla); font-weight: 600;
+}
+.hopp-lenke:focus { top: 0.5rem; }
+main:focus { outline: none; }  /* skip-link target; no ring around the whole page */
+.pakrevd-info { color: var(--dempet); margin-top: 0; }
 
 .topbar {
   display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
@@ -48,7 +67,7 @@ form label { display: block; margin-bottom: 1rem; font-weight: 500; }
 input, select, textarea {
   display: block; width: 100%; margin-top: 0.25rem; padding: 0.6rem;
   font: inherit; color: var(--tekst); background: var(--hvit);
-  border: 1px solid var(--border); border-radius: 6px;
+  border: 1px solid var(--felt-kant); border-radius: 6px;
 }
 button {
   font: inherit; padding: 0.6rem 1.2rem; border: 0; border-radius: 6px;
