@@ -1,4 +1,4 @@
-"""Professional assessments in the same case (customer steps 03–05)."""
+"""Faglige vurderinger i samme sak (kundens steg 03–05)."""
 
 import pytest
 from sqlalchemy import select
@@ -11,7 +11,7 @@ from tests.test_saksbehandling import S, endre, hendelser, legg_til, tildel
 
 @pytest.fixture
 def sak(client):
-    """A case with feltingeniør responsible and geolog, felttekniker, kvalitetsingeniør involved."""
+    """En sak med feltingeniør som ansvarlig og geolog, felttekniker og kvalitetsingeniør som deltakere."""
     login(client, "felttekniker")
     r = client.post(
         "/avvik/ny",
@@ -81,7 +81,7 @@ def test_type_follows_role(client, sak):
 
 
 def test_irrelevant_fields_are_ignored(client, sak):
-    """Felttekniker (utført tiltak) cannot set risk or approval, even by crafting the form."""
+    """Felttekniker (utført tiltak) kan ikke sette risiko eller godkjenning, heller ikke ved å manipulere skjemaet."""
     login(client, "felttekniker")
     vurder(client, sak, funn="Skinne byttet", risiko="hoy", godkjent="ja", anbefalt_tiltak="x")
     [v] = vurderinger(sak)
@@ -126,7 +126,7 @@ def test_roles_without_assessment_type(client, sak, rolle):
 
 
 def test_must_be_involved(client):
-    """A geolog not added to the case cannot assess it."""
+    """En geolog som ikke er lagt til i saken, kan ikke vurdere den."""
     login(client, "felttekniker")
     r = client.post(
         "/avvik/ny",

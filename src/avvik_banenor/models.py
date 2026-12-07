@@ -1,4 +1,4 @@
-"""ORM models. Follows documentation/datamodell/datamodell.md (v2)."""
+"""ORM-modeller. Følger documentation/datamodell/datamodell.md (v2)."""
 
 import enum
 from datetime import UTC, datetime, timedelta
@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from avvik_banenor.db import Base
 
-# --- Enums ------------------------------------------------------------------
+# --- Enum-typer ---------------------------------------------------------------
 
 
 class Rolle(enum.StrEnum):
@@ -56,12 +56,12 @@ class HendelseType(enum.StrEnum):
 
 
 def pg_enum(enum_cls: type[enum.Enum], name: str) -> Enum:
-    """Postgres enum type that stores the lowercase values, not the member names."""
+    """Postgres-enum som lagrer verdiene med små bokstaver, ikke navnene på medlemmene."""
     return Enum(enum_cls, name=name, values_callable=lambda e: [m.value for m in e])
 
 
 def fk(target: str) -> ForeignKey:
-    """Foreign key with ON DELETE RESTRICT (avvik are closed, never deleted)."""
+    """Fremmednøkkel med ON DELETE RESTRICT (avvik lukkes, de slettes aldri)."""
     return ForeignKey(target, ondelete="RESTRICT")
 
 
@@ -69,7 +69,7 @@ def created_at() -> Mapped[datetime]:
     return mapped_column(server_default=func.now())
 
 
-# --- Lookup tables (owned by the customer) -----------------------------------
+# --- Oppslagstabeller (eies av kunden) ---------------------------------------
 
 
 class Omrade(Base):
@@ -95,7 +95,7 @@ class Alvorlighet(Base):
     frist_timer: Mapped[int]
 
 
-# --- Users -------------------------------------------------------------------
+# --- Brukere -----------------------------------------------------------------
 
 
 class Bruker(Base):
@@ -108,7 +108,7 @@ class Bruker(Base):
     rolle: Mapped[Rolle] = mapped_column(pg_enum(Rolle, "rolle"))
 
 
-# --- Core --------------------------------------------------------------------
+# --- Kjerne ------------------------------------------------------------------
 
 
 class Avvik(Base):
@@ -153,7 +153,7 @@ class Avvik(Base):
 
     @property
     def frist(self) -> datetime:
-        """Deadline before escalation: opprettet + alvorlighet.frist_timer."""
+        """Frist før eskalering: opprettet + alvorlighet.frist_timer."""
         return self.opprettet + timedelta(hours=self.alvorlighet.frist_timer)
 
     @property
@@ -197,7 +197,7 @@ class AvvikHendelse(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     avvik_id: Mapped[int] = mapped_column(fk("avvik.id"), index=True)
-    # Nullable: automatic escalation is done by the system, not a user.
+    # Kan være tom: automatisk eskalering gjøres av systemet, ikke av en bruker.
     bruker_id: Mapped[int | None] = mapped_column(fk("bruker.id"))
     type: Mapped[HendelseType] = mapped_column(pg_enum(HendelseType, "hendelse_type"))
     fra_verdi: Mapped[str | None] = mapped_column(Text)

@@ -8,5 +8,5 @@ router = APIRouter(tags=["pages"])
 
 @router.get("/")
 def index(user: CurrentUser):
-    """The avvik list is the home page. Login is checked first (-> /login?next=/)."""
+    """Avvikslisten er forsiden. Innlogging sjekkes først (-> /login?next=/)."""
     return RedirectResponse("/avvik", status_code=status.HTTP_303_SEE_OTHER)

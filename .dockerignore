@@ -1,0 +1,11 @@
+# Holdes utenfor Docker-bildet: hemmeligheter, lokale filer og alt appen ikke trenger.
+.env
+.git
+.venv
+.python-version
+**/__pycache__
+**/*.pyc
+.pytest_cache
+uploads
+documentation
+tests

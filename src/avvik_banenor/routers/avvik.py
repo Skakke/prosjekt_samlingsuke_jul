@@ -72,7 +72,7 @@ def avvik_liste(
     sort: str = "alvorlighet",
     side: str = "1",
 ):
-    # Query params are read as text so a bad value gives defaults, not a JSON error.
+    # Parametrene leses som tekst, så en ugyldig verdi gir standardvalg, ikke en JSON-feil.
     f = AvvikFilter(
         q=q,
         omrade_id=_to_int(omrade),
@@ -85,7 +85,7 @@ def avvik_liste(
     )
     resultat = sok_avvik(db, f, user)
 
-    # Current filters without "side", for building pagination links.
+    # Gjeldende filtre uten «side», brukes til å lage sidelenkene.
     params = {k: v for k, v in request.query_params.items() if k != "side" and v}
     return templates.TemplateResponse(
         request,
@@ -151,7 +151,7 @@ def _hent_avvik(db, avvik_id: int, for_update: bool = False) -> Avvik:
     avvik = db.get(
         Avvik,
         avvik_id,
-        with_for_update=for_update,  # lock the row while changing it
+        with_for_update=for_update,  # lås raden mens den endres
         options=[
             selectinload(Avvik.hendelser).selectinload(AvvikHendelse.bruker),
             selectinload(Avvik.vedlegg),
@@ -223,7 +223,7 @@ def ny_vurdering(
     )
     feil = skjema.valider(type)
     if feil:
-        db.rollback()  # release the row lock before rendering
+        db.rollback()  # slipp radlåsen før siden lages
         return _saksside(
             request, db, user, _hent_avvik(db, avvik_id), skjema, feil,
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -299,7 +299,7 @@ def endre_status(
 
 @router.get("/vedlegg/{vedlegg_id}")
 def vis_vedlegg(db: DbSession, user: CurrentUser, vedlegg_id: int):
-    """Attachments are served through the app (not /static), so login is required."""
+    """Vedlegg sendes via appen (ikke /static), så innlogging kreves."""
     vedlegg = db.get(Vedlegg, vedlegg_id)
     if vedlegg is None:
         raise HTTPException(status_code=404)

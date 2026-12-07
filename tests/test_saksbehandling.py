@@ -1,4 +1,4 @@
-"""Assignment, participants and status flow (customer steps 02–05)."""
+"""Tildeling, deltakere og statusflyt (kundens steg 02–05)."""
 
 import pytest
 from sqlalchemy import select
@@ -71,7 +71,7 @@ def endre(client, avvik_id, fra, til, kommentar=""):
     )
 
 
-# --- Assignment -------------------------------------------------------------------
+# --- Tildeling ---------------------------------------------------------------------
 
 
 def test_coordinator_assigns_and_status_becomes_tildelt(client, avvik_id):
@@ -82,8 +82,8 @@ def test_coordinator_assigns_and_status_becomes_tildelt(client, avvik_id):
     assert hendelser(avvik_id)[-2:] == [HendelseType.TILDELING, HendelseType.STATUSENDRING]
 
     r = client.get(f"/avvik/{avvik_id}")
-    assert "Ingrid Feltingeniør er satt som ansvarlig" in r.text  # flash
-    assert "Ansvarlig:</strong> Ingrid Feltingeniør" in r.text  # history
+    assert "Ingrid Feltingeniør er satt som ansvarlig" in r.text  # flash-melding
+    assert "Ansvarlig:</strong> Ingrid Feltingeniør" in r.text  # historikk
 
 
 def test_flash_is_shown_only_once(client, avvik_id):
@@ -137,7 +137,7 @@ def test_participant_sees_case_in_mine(client, avvik_id):
     assert "Saksbehandling-test" in client.get("/avvik?mine=1").text
 
 
-# --- Full flow (customer example, steps 01–05) -----------------------------------
+# --- Hele flyten (kundens eksempel, steg 01–05) -----------------------------------
 
 
 def test_full_flow(client, avvik_id):
@@ -147,36 +147,36 @@ def test_full_flow(client, avvik_id):
     legg_til(client, avvik_id, "felttekniker")
     legg_til(client, avvik_id, "kvalitetsingenior")
 
-    login(client, "feltingenior")  # responsible
+    login(client, "feltingenior")  # ansvarlig
     endre(client, avvik_id, S.TILDELT, S.UNDER_VURDERING)
     assert status(avvik_id) == S.UNDER_VURDERING
 
-    login(client, "geolog")  # participant
+    login(client, "geolog")  # deltaker
     endre(client, avvik_id, S.UNDER_VURDERING, S.UNDER_UTFORELSE)
     assert status(avvik_id) == S.UNDER_UTFORELSE
 
-    login(client, "felttekniker")  # participant, documents work done
+    login(client, "felttekniker")  # deltaker, dokumenterer utført arbeid
     endre(client, avvik_id, S.UNDER_UTFORELSE, S.TIL_KONTROLL, "Skinne byttet")
     assert status(avvik_id) == S.TIL_KONTROLL
 
-    login(client, "kvalitetsingenior")  # rejects once
+    login(client, "kvalitetsingenior")  # avviser én gang
     endre(client, avvik_id, S.TIL_KONTROLL, S.UNDER_UTFORELSE, "Mangler bilde av utført arbeid")
     assert status(avvik_id) == S.UNDER_UTFORELSE
 
     login(client, "felttekniker")
     endre(client, avvik_id, S.UNDER_UTFORELSE, S.TIL_KONTROLL)
 
-    login(client, "driftskoordinator")  # closes
+    login(client, "driftskoordinator")  # lukker
     endre(client, avvik_id, S.TIL_KONTROLL, S.LUKKET)
     assert status(avvik_id) == S.LUKKET
 
     r = client.get(f"/avvik/{avvik_id}")
     assert "Mangler bilde av utført arbeid" in r.text
-    assert "Neste steg" not in r.text  # closed: no more actions
-    assert f"/avvik/{avvik_id}/ansvarlig" not in r.text  # no assign form when closed
+    assert "Neste steg" not in r.text  # lukket: ingen flere handlinger
+    assert f"/avvik/{avvik_id}/ansvarlig" not in r.text  # ingen tildelingsskjema når saken er lukket
 
 
-# --- Rules ------------------------------------------------------------------------
+# --- Regler ------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -187,7 +187,7 @@ def tildelt(client, avvik_id):
 
 
 def test_not_involved_cannot_change_status(client, tildelt):
-    login(client, "geolog")  # not responsible, not participant
+    login(client, "geolog")  # verken ansvarlig eller deltaker
     r = endre(client, tildelt, S.TILDELT, S.UNDER_VURDERING)
     assert r.status_code == 403
     assert status(tildelt) == S.TILDELT
@@ -201,16 +201,16 @@ def test_ledelse_is_read_only(client, tildelt):
 
 def test_invalid_transition_rejected(client, tildelt):
     login(client, "driftskoordinator")
-    endre(client, tildelt, S.TILDELT, S.LUKKET)  # cannot skip to closed
+    endre(client, tildelt, S.TILDELT, S.LUKKET)  # kan ikke hoppe rett til lukket
     assert status(tildelt) == S.TILDELT
     assert "ikke tillatt" in client.get(f"/avvik/{tildelt}").text
 
 
 def test_stale_page_is_rejected(client, tildelt):
-    """Two people with the page open: the second change must not overwrite the first."""
+    """To personer har siden åpen: den andre endringen skal ikke overskrive den første."""
     login(client, "driftskoordinator")
     endre(client, tildelt, S.TILDELT, S.UNDER_VURDERING)
-    endre(client, tildelt, S.TILDELT, S.UNDER_UTFORELSE)  # based on old page
+    endre(client, tildelt, S.TILDELT, S.UNDER_UTFORELSE)  # basert på gammel side
     assert status(tildelt) == S.UNDER_VURDERING
     assert "endret av noen andre" in client.get(f"/avvik/{tildelt}").text
 
@@ -225,7 +225,7 @@ def test_escalation_requires_comment(client, tildelt):
 
 
 def test_only_coordinator_escalates_and_closes(client, tildelt):
-    login(client, "feltingenior")  # responsible, but not coordinator
+    login(client, "feltingenior")  # ansvarlig, men ikke koordinator
     assert endre(client, tildelt, S.TILDELT, S.ESKALERT, "x").status_code == 403
 
 
@@ -235,7 +235,7 @@ def test_only_quality_engineer_approves(client, tildelt):
     login(client, "feltingenior")
     endre(client, tildelt, S.TILDELT, S.UNDER_UTFORELSE)
     endre(client, tildelt, S.UNDER_UTFORELSE, S.TIL_KONTROLL)
-    # The responsible field engineer cannot approve their own work.
+    # Ansvarlig feltingeniør kan ikke godkjenne sitt eget arbeid.
     assert endre(client, tildelt, S.TIL_KONTROLL, S.UNDER_UTFORELSE, "x").status_code == 403
 
 
@@ -252,7 +252,7 @@ def test_buttons_match_permissions(client, tildelt):
 def test_garbage_status_values(client, tildelt):
     login(client, "driftskoordinator")
     r = client.post(f"/avvik/{tildelt}/status", data={"fra": "x", "til": "'; drop table avvik"})
-    assert r.status_code == 200  # redirected back with an error message
+    assert r.status_code == 200  # sendt tilbake med en feilmelding
     assert "Ugyldig status" in r.text
 
 

@@ -1,10 +1,10 @@
-"""Seed data for development and demo.
+"""Startdata for utvikling og demo.
 
-Run:  uv run python -m avvik_banenor.seed
+Kjør:  uv run python -m avvik_banenor.seed
 
-Idempotent: rows that already exist (matched on name/e-mail) are skipped.
-Kategori and alvorlighet are PLACEHOLDERS until the customer has answered
-(see documentation/kundemote-1-agenda.md).
+Kan kjøres flere ganger: rader som allerede finnes (sjekkes på navn/e-post) hoppes over.
+Kategori og alvorlighet er MIDLERTIDIGE til kunden har svart
+(se documentation/kundemote-1-agenda.md).
 """
 
 from sqlalchemy import select
@@ -16,7 +16,7 @@ from avvik_banenor.security import hash_password
 
 OMRADER = ["Område 1", "Område 2", "Område 3"]
 
-# PLACEHOLDER – replace with the customer's categories.
+# MIDLERTIDIG – erstatt med kundens kategorier.
 KATEGORIER = [
     "Spor og sporveksel",
     "Signal og sikringsanlegg",
@@ -26,7 +26,7 @@ KATEGORIER = [
     "Annet",
 ]
 
-# PLACEHOLDER – (navn, rang, frist_timer). Rang 1 = most severe.
+# MIDLERTIDIG – (navn, rang, frist_timer). Rang 1 = mest alvorlig.
 ALVORLIGHETER = [
     ("Kritisk", 1, 4),
     ("Høy", 2, 24),
@@ -36,7 +36,7 @@ ALVORLIGHETER = [
 
 TEST_PASSORD = "passord"
 
-# One test user per role. E-mail: <rolle>@test.no, password: TEST_PASSORD.
+# Én testbruker per rolle. E-post: <rolle>@test.no, passord: TEST_PASSORD.
 TESTBRUKERE = [
     ("Fiona Felttekniker", Rolle.FELTTEKNIKER),
     ("Ingrid Feltingeniør", Rolle.FELTINGENIOR),

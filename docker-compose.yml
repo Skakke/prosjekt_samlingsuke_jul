@@ -1,7 +1,11 @@
-# PostgreSQL for lokal utvikling.
-# Start:  docker compose up -d
-# Stopp:  docker compose down        (data beholdes i volumet)
-# Nullstill database: docker compose down -v
+# Avvik Bane NOR: PostgreSQL + webappen.
+# Start alt:            docker compose up -d --build     (åpne http://localhost:8000)
+# Bare databasen:       docker compose up -d db          (når appen kjøres lokalt med uv)
+# Stopp:                docker compose down              (data og bilder beholdes i volumene)
+# Nullstill alt:        docker compose down --volumes    (sletter database og opplastede bilder)
+# Logg fra appen:       docker compose logs -f app
+#
+# Ingen .env er nødvendig: alle verdier har standardverdier for utvikling og demo.
 services:
   db:
     image: postgres:17
@@ -22,5 +26,34 @@ services:
       timeout: 5s
       retries: 10
 
+  app:
+    build: .
+    container_name: avvik-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy   # vent til Postgres svarer før migreringene kjøres
+    environment:
+      # Inne i stacken heter databasen «db» (tjenestenavnet), ikke localhost.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-railtrack}
+      POSTGRES_USER: ${POSTGRES_USER:-railtrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-railtrack}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
+      SEED_DATA: ${SEED_DATA:-1}   # 1 = legg inn områder, kategorier og testbrukere ved oppstart
+      TZ: Europe/Oslo
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
 volumes:
   db-data:
+  uploads:

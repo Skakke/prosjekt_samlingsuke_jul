@@ -11,7 +11,7 @@ from avvik_banenor.config import settings
 engine = create_engine(settings.database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
-# Predictable constraint names, so Alembic can find and drop/alter them later.
+# Forutsigbare navn på constraints, så Alembic kan finne og endre/slette dem senere.
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
@@ -22,7 +22,7 @@ NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    """Base class for all ORM models."""
+    """Basisklasse for alle ORM-modeller."""
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
     type_annotation_map = {datetime: DateTime(timezone=True)}

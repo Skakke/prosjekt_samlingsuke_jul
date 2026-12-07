@@ -9,7 +9,7 @@ STATIC_DIR = BASE_DIR / "static"
 
 
 class Settings(BaseSettings):
-    """Reads from environment variables and the project's .env file."""
+    """Leses fra miljøvariabler og prosjektets .env-fil."""
 
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
 
@@ -19,12 +19,12 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
-    # Signs the session cookie. MUST be set to a long random value outside development.
+    # Signerer sesjonscookien. MÅ settes til en lang tilfeldig verdi utenfor utvikling.
     secret_key: str = "dev-secret-change-me"
-    # Set to true when served over HTTPS, so the session cookie is only sent encrypted.
+    # Sett til true når appen kjører over HTTPS, så sesjonscookien bare sendes kryptert.
     session_https_only: bool = False
 
-    # Uploaded images (vedlegg). Not under static/: served only to logged-in users.
+    # Opplastede bilder (vedlegg). Ikke under static/: vises bare for innloggede brukere.
     upload_dir: Path = PROJECT_ROOT / "uploads"
     max_upload_mb: int = 10
 

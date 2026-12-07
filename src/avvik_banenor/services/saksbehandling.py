@@ -1,12 +1,12 @@
-"""Case handling: assignment, participants, status flow and professional assessments.
+"""Saksbehandling: tildeling, deltakere, statusflyt og faglige vurderinger.
 
-All rules for *who may do what* live here, so they are easy to change after the
-follow-up meeting with the customer. The flow follows datamodell.md:
+Alle regler for *hvem som får gjøre hva* ligger her, så de er lette å endre etter
+oppfølgingsmøtet med kunden. Flyten følger datamodell.md:
 
     ny → tildelt → under_vurdering → under_utforelse → til_kontroll → lukket
-    tildelt → under_utforelse            (no professional assessment needed)
-    til_kontroll → under_utforelse       (quality control not approved)
-    any open status → eskalert → tildelt
+    tildelt → under_utforelse            (faglig vurdering trengs ikke)
+    til_kontroll → under_utforelse       (kvalitetskontrollen ble ikke godkjent)
+    alle åpne statuser → eskalert → tildelt
 """
 
 from dataclasses import dataclass
@@ -33,12 +33,12 @@ S = AvvikStatus
 
 
 class RegelFeil(Exception):
-    """The action breaks a business rule. The message is shown to the user."""
+    """Handlingen bryter en forretningsregel. Meldingen vises til brukeren."""
 
 
-# --- The flow -------------------------------------------------------------------
+# --- Flyten ---------------------------------------------------------------------
 
-# Status -> statuses it may move to. ny → tildelt happens by assigning a responsible person.
+# Status -> statuser den kan gå til. ny → tildelt skjer når en ansvarlig tildeles.
 OVERGANGER: dict[AvvikStatus, tuple[AvvikStatus, ...]] = {
     S.NY: (S.ESKALERT,),
     S.TILDELT: (S.UNDER_VURDERING, S.UNDER_UTFORELSE, S.ESKALERT),
@@ -49,13 +49,13 @@ OVERGANGER: dict[AvvikStatus, tuple[AvvikStatus, ...]] = {
     S.LUKKET: (),
 }
 
-# Transitions where a comment is required (the reason must be documented).
+# Overganger der kommentar er påkrevd (begrunnelsen må dokumenteres).
 KREVER_KOMMENTAR: set[tuple[AvvikStatus, AvvikStatus]] = {
-    (S.TIL_KONTROLL, S.UNDER_UTFORELSE),  # not approved: why?
+    (S.TIL_KONTROLL, S.UNDER_UTFORELSE),  # ikke godkjent: hvorfor?
     *((fra, S.ESKALERT) for fra in OVERGANGER if fra not in (S.ESKALERT, S.LUKKET)),
 }
 
-# Button text on the case page, per target status.
+# Knappetekst på saksiden, per målstatus.
 KNAPPETEKST: dict[tuple[AvvikStatus, AvvikStatus] | AvvikStatus, str] = {
     S.UNDER_VURDERING: "Send til faglig vurdering",
     S.UNDER_UTFORELSE: "Start utførelse",
@@ -71,11 +71,11 @@ def knappetekst(fra: AvvikStatus, til: AvvikStatus) -> str:
     return KNAPPETEKST.get((fra, til)) or KNAPPETEKST[til]
 
 
-# --- Who may do what ------------------------------------------------------------
+# --- Hvem får gjøre hva ----------------------------------------------------------
 
 
 def kan_tildele(bruker: Bruker) -> bool:
-    """Assign responsible person and add participants (customer step 02)."""
+    """Tildele ansvarlig og legge til deltakere (kundens steg 02)."""
     return bruker.rolle == Rolle.DRIFTSKOORDINATOR
 
 
@@ -89,15 +89,15 @@ def kan_endre_status(avvik: Avvik, bruker: Bruker, til: AvvikStatus) -> bool:
     if til not in OVERGANGER[avvik.status]:
         return False
     if bruker.rolle == Rolle.DRIFTSKOORDINATOR:
-        return True  # coordinates and closes (customer step 05)
+        return True  # koordinerer og lukker (kundens steg 05)
     if bruker.rolle == Rolle.LEDELSE:
-        return False  # read only
+        return False  # bare lesetilgang
     if til in (S.LUKKET, S.ESKALERT) or avvik.status == S.ESKALERT:
-        return False  # only the coordinator closes and escalates
+        return False  # bare koordinator lukker og eskalerer
     if avvik.status == S.TIL_KONTROLL:
-        # Quality control: only a quality engineer in the case approves/rejects.
+        # Kvalitetskontroll: bare en kvalitetsingeniør i saken godkjenner/avviser.
         return bruker.rolle == Rolle.KVALITETSINGENIOR and er_involvert(avvik, bruker)
-    # Ordinary progress: the responsible person and participants in the case.
+    # Vanlig framdrift: ansvarlig og deltakere i saken.
     return er_involvert(avvik, bruker)
 
 
@@ -105,7 +105,7 @@ def mulige_statuser(avvik: Avvik, bruker: Bruker) -> list[AvvikStatus]:
     return [til for til in OVERGANGER[avvik.status] if kan_endre_status(avvik, bruker, til)]
 
 
-# --- Actions --------------------------------------------------------------------
+# --- Handlinger ------------------------------------------------------------------
 
 
 def _logg(db: Session, avvik: Avvik, bruker: Bruker, type: HendelseType, **felt) -> None:
@@ -132,7 +132,7 @@ def endre_status(
     kommentar: str = "",
 ) -> None:
     kommentar = kommentar.strip()
-    # Someone else changed the status after this page was loaded.
+    # Noen andre har endret statusen etter at siden ble lastet.
     if avvik.status != forventet_fra:
         raise RegelFeil("Statusen er endret av noen andre i mellomtiden. Se oppdatert sak.")
     if til not in OVERGANGER[avvik.status]:
@@ -187,7 +187,7 @@ def legg_til_deltaker(db: Session, avvik: Avvik, bruker: Bruker, deltaker_id: in
 
 
 def fagpersoner(db: Session) -> list[Bruker]:
-    """Users who can be responsible or participants (everyone except ledelse)."""
+    """Brukere som kan være ansvarlige eller deltakere (alle unntatt ledelsen)."""
     return list(
         db.scalars(
             select(Bruker).where(Bruker.rolle != Rolle.LEDELSE).order_by(Bruker.rolle, Bruker.navn)
@@ -195,9 +195,9 @@ def fagpersoner(db: Session) -> list[Bruker]:
     )
 
 
-# --- Professional assessments (customer steps 03–05) --------------------------
+# --- Faglige vurderinger (kundens steg 03–05) ----------------------------------
 
-# Each professional role documents one kind of assessment.
+# Hver fagrolle dokumenterer én type vurdering.
 VURDERING_FOR_ROLLE: dict[Rolle, VurderingType] = {
     Rolle.FELTINGENIOR: VurderingType.TEKNISK,
     Rolle.GEOLOG: VurderingType.GEOLOGISK,
@@ -205,7 +205,7 @@ VURDERING_FOR_ROLLE: dict[Rolle, VurderingType] = {
     Rolle.FELTTEKNIKER: VurderingType.UTFORT_TILTAK,
 }
 
-# Which fields each type uses (see «Én tabell for vurderinger» in datamodell.md).
+# Hvilke felter hver type bruker (se «Én tabell for vurderinger» i datamodell.md).
 MED_RISIKO = {VurderingType.TEKNISK, VurderingType.GEOLOGISK}
 MED_TILTAK = {VurderingType.TEKNISK, VurderingType.GEOLOGISK}
 MED_GODKJENT = {VurderingType.KVALITETSKONTROLL}
@@ -214,7 +214,7 @@ TEKST_MAX = 5000
 
 
 def kan_vurdere(avvik: Avvik, bruker: Bruker) -> VurderingType | None:
-    """The assessment type this user may add to this case, or None."""
+    """Vurderingstypen denne brukeren kan legge til i saken, eller None."""
     type = VURDERING_FOR_ROLLE.get(bruker.rolle)
     if type is None or avvik.status == S.LUKKET or not er_involvert(avvik, bruker):
         return None
@@ -226,7 +226,7 @@ class VurderingSkjema:
     funn: str = ""
     risiko: str = ""
     anbefalt_tiltak: str = ""
-    godkjent: str = ""  # "ja" | "nei" | ""
+    godkjent: str = ""  # «ja» | «nei» | ""
 
     def __post_init__(self):
         self.funn = self.funn.strip()
@@ -251,7 +251,7 @@ class VurderingSkjema:
 
 
 def legg_til_vurdering(db: Session, avvik: Avvik, bruker: Bruker, skjema: VurderingSkjema) -> Vurdering:
-    """Call `skjema.valider(type)` first."""
+    """Kall `skjema.valider(type)` først."""
     type = kan_vurdere(avvik, bruker)
     if type is None:
         raise Forbidden()

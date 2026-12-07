@@ -41,7 +41,7 @@ HENDELSE_NAVN = {
 
 
 def _meny(request: Request, user) -> list[dict]:
-    """Top menu items for this user. Only pages the role has access to are shown."""
+    """Punktene i toppmenyen for denne brukeren. Bare sider rollen har tilgang til vises."""
     if user is None:
         return []
     path = request.url.path
@@ -69,8 +69,8 @@ FLASH_KEY = "flash"
 
 
 def flash(request: Request, tekst: str, type: str = "ok") -> None:
-    """Message shown once on the next page (after a redirect). type: ok | feil."""
-    # Reassign (not .append) so the session middleware sees the change.
+    """Melding som vises én gang på neste side (etter en videresending). type: ok | feil."""
+    # Tilordne på nytt (ikke .append) så sesjons-middlewaren oppdager endringen.
     request.session[FLASH_KEY] = [*request.session.get(FLASH_KEY, []), {"tekst": tekst, "type": type}]
 
 
@@ -89,7 +89,7 @@ templates.env.filters["hendelse_navn"] = lambda v: HENDELSE_NAVN.get(str(v), str
 
 
 def _tidspunkt(dt) -> str:
-    """Norwegian date/time in Oslo time, e.g. 01.12.2026 kl. 21:40."""
+    """Norsk dato og tid i Oslo-tid, f.eks. 01.12.2026 kl. 21:40."""
     return dt.astimezone(_OSLO).strftime("%d.%m.%Y kl. %H:%M") if dt else ""
 
 

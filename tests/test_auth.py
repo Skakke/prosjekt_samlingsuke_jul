@@ -5,7 +5,7 @@ from avvik_banenor.main import app
 from avvik_banenor.models import Rolle
 from tests.conftest import login
 
-# A test-only route to check role-based access.
+# En rute som bare finnes i testene, for å sjekke rollebasert tilgang.
 _router = APIRouter()
 
 

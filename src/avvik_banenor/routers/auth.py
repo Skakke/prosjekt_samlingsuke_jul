@@ -12,7 +12,7 @@ router = APIRouter(tags=["auth"])
 
 
 def _safe_next(next_url: str | None) -> str:
-    """Only allow redirects to paths on this site (prevents open redirect)."""
+    """Tillat bare videresending til stier på dette nettstedet (hindrer åpen videresending)."""
     if not next_url:
         return "/"
     parts = urlsplit(next_url)

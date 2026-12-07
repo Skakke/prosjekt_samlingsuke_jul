@@ -1,4 +1,4 @@
-"""Business logic for avvik. Routes stay thin; rules live here and are tested directly."""
+"""Forretningslogikk for avvik. Rutene holdes tynne; reglene ligger her og testes direkte."""
 
 import uuid
 from dataclasses import dataclass, field
@@ -26,7 +26,7 @@ TITTEL_MAX = 200
 TEKST_MAX = 5000
 LOKASJON_MAX = 300
 
-# Allowed image types: content type -> file extension.
+# Tillatte bildetyper: innholdstype -> filendelse.
 BILDE_TYPER = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -34,19 +34,19 @@ BILDE_TYPER = {
     "image/heic": ".heic",
     "image/heif": ".heif",
 }
-# First bytes of each format, so a renamed .exe is not accepted as an image.
+# De første bytene i hvert format, så en omdøpt .exe ikke godtas som bilde.
 _MAGIC = {
     ".jpg": [b"\xff\xd8\xff"],
     ".png": [b"\x89PNG\r\n\x1a\n"],
     ".webp": [b"RIFF"],
-    ".heic": [b"ftyp"],  # at offset 4
+    ".heic": [b"ftyp"],  # fra byte 4
     ".heif": [b"ftyp"],
 }
 
 
 @dataclass
 class AvvikSkjema:
-    """Raw form input. `valider` returns errors keyed by field name."""
+    """Rå data fra skjemaet. `valider` returnerer feil med feltnavn som nøkkel."""
 
     tittel: str = ""
     beskrivelse: str = ""
@@ -60,7 +60,7 @@ class AvvikSkjema:
         self.tittel = self.tittel.strip()
         self.beskrivelse = self.beskrivelse.strip()
         self.lokasjon = self.lokasjon.strip()
-        # Browsers send an empty part when no file is chosen.
+        # Nettlesere sender en tom del når ingen fil er valgt.
         self.bilder = [b for b in self.bilder if b.filename]
 
     def valider(self, db: Session) -> dict[str, str]:
@@ -102,7 +102,7 @@ class AvvikSkjema:
 
 
 def _lagre_bilde(bilde: UploadFile) -> str:
-    """Save to upload_dir under a random name. Returns the stored file name."""
+    """Lagrer i upload_dir under et tilfeldig navn. Returnerer det lagrede filnavnet."""
     ext = BILDE_TYPER[bilde.content_type]
     data = bilde.file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     if len(data) > settings.max_upload_mb * 1024 * 1024:
@@ -118,10 +118,10 @@ def _lagre_bilde(bilde: UploadFile) -> str:
 
 
 def opprett_avvik(db: Session, bruker: Bruker, skjema: AvvikSkjema) -> Avvik:
-    """Create avvik + history + attachments in one transaction.
+    """Oppretter avvik, historikk og vedlegg i én transaksjon.
 
-    Call `skjema.valider(db)` first. Raises ValueError if an image is invalid;
-    nothing is then saved.
+    Kall `skjema.valider(db)` først. Kaster ValueError hvis et bilde er ugyldig;
+    da lagres ingenting.
     """
     lagrede: list[Path] = []
     try:
@@ -136,7 +136,7 @@ def opprett_avvik(db: Session, bruker: Bruker, skjema: AvvikSkjema) -> Avvik:
             registrert_av=bruker.id,
         )
         db.add(avvik)
-        db.flush()  # gives avvik.id
+        db.flush()  # gir avvik.id
 
         db.add(AvvikHendelse(
             avvik_id=avvik.id,
@@ -160,13 +160,13 @@ def opprett_avvik(db: Session, bruker: Bruker, skjema: AvvikSkjema) -> Avvik:
         return avvik
     except Exception:
         db.rollback()
-        for p in lagrede:  # don't leave orphan files behind
+        for p in lagrede:  # ikke etterlat filer uten eier
             p.unlink(missing_ok=True)
         raise
 
 
 def skjema_valg(db: Session) -> dict:
-    """Options for the select boxes in the form."""
+    """Valgene til nedtrekkslistene i skjemaet."""
     return {
         "omrader": db.scalars(select(Omrade).order_by(Omrade.navn)).all(),
         "kategorier": db.scalars(select(Kategori).order_by(Kategori.navn)).all(),
@@ -174,11 +174,11 @@ def skjema_valg(db: Session) -> dict:
     }
 
 
-# --- List / search -----------------------------------------------------------
+# --- Liste / søk ---------------------------------------------------------------
 
 PER_SIDE = 25
 
-# Status filter: "apne" (default) = everything except lukket.
+# Statusfilter: «apne» (standard) = alt unntatt lukket.
 STATUS_APNE = "apne"
 STATUS_ALLE = "alle"
 
@@ -228,7 +228,7 @@ def sok_avvik(db: Session, f: AvvikFilter, bruker: Bruker) -> AvvikSide:
             Avvik.beskrivelse.icontains(f.q, autoescape=True),
             Avvik.lokasjon.icontains(f.q, autoescape=True),
         ]
-        if f.q.lstrip("#").isdigit():  # "#12" or "12" finds avvik 12
+        if f.q.lstrip("#").isdigit():  # «#12» eller «12» finner avvik 12
             vilkar.append(Avvik.id == int(f.q.lstrip("#")))
         stmt = stmt.where(or_(*vilkar))
     if f.omrade_id:
@@ -258,7 +258,7 @@ def sok_avvik(db: Session, f: AvvikFilter, bruker: Bruker) -> AvvikSide:
         "nyeste": [Avvik.opprettet.desc()],
         "eldste": [Avvik.opprettet],
         "oppdatert": [Avvik.oppdatert.desc()],
-        "status": [Avvik.status, Alvorlighet.rang],  # Postgres sorts enums in flow order
+        "status": [Avvik.status, Alvorlighet.rang],  # Postgres sorterer enum-verdier i flytrekkefølge
     }[f.sort]
 
     sider = max(1, -(-totalt // PER_SIDE))

@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from avvik_banenor import models  # noqa: F401  (registers all tables on Base.metadata)
+from avvik_banenor import models  # noqa: F401  (registrerer alle tabellene på Base.metadata)
 from avvik_banenor.config import settings
 from avvik_banenor.db import Base
 
@@ -17,7 +17,7 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    """Generate SQL without a database connection (`alembic upgrade head --sql`)."""
+    """Lager SQL uten databasetilkobling (`alembic upgrade head --sql`)."""
     context.configure(
         url=config.get_main_option("sqlalchemy.url"),
         target_metadata=target_metadata,

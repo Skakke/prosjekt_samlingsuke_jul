@@ -1,7 +1,7 @@
-"""Tests run against a separate database (<POSTGRES_DB>_test) in the same Postgres.
+"""Testene kjører mot en egen database (<POSTGRES_DB>_test) i samme Postgres.
 
-The database is created if missing, emptied and rebuilt from the models, then
-seeded. The dev database is never touched.
+Databasen opprettes hvis den mangler, tømmes og bygges på nytt fra modellene,
+og fylles så med startdata. Utviklingsdatabasen røres aldri.
 """
 
 import os
@@ -11,7 +11,7 @@ from avvik_banenor import config
 
 _base = config.settings
 TEST_DB = f"{_base.postgres_db}_test"
-# Must happen before avvik_banenor.db (the engine) is imported.
+# Må skje før avvik_banenor.db (databasemotoren) importeres.
 os.environ["POSTGRES_DB"] = TEST_DB
 os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="avvik-test-uploads-")
 config.settings = config.Settings()

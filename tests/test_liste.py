@@ -25,7 +25,7 @@ def opprett(client, **felt):
 
 @pytest.fixture
 def data(client):
-    """A few avvik with distinct, searchable titles."""
+    """Noen avvik med unike titler det kan søkes på."""
     login(client, "felttekniker")
     ids = {
         "kritisk": opprett(client, tittel="Liste-kritisk solslyng", alvorlighet_id="1", omrade_id="2"),
@@ -84,7 +84,7 @@ def test_search_by_id(client, data):
 
 
 def test_search_wildcards_are_literal(client, data):
-    """% and _ are not SQL wildcards in the search box."""
+    """% og _ er ikke SQL-jokertegn i søkefeltet."""
     r = client.get("/avvik?q=%25")
     assert titler(r) == []
 
@@ -145,7 +145,7 @@ def test_pagination(client):
     assert "side 2 av 2" in r.text
 
 
-# --- Top menu -----------------------------------------------------------------
+# --- Toppmeny -------------------------------------------------------------------
 
 
 def test_menu_marks_current_page(client):

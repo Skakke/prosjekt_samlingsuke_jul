@@ -7,7 +7,7 @@
   --lys-gra: #f3f5f7;     /* sekundær bakgrunn */
   --tekst: #202b38;       /* brødtekst og etiketter */
 
-  /* Supplementary (not in the profile) */
+  /* Tillegg (ikke i profilen) */
   --klar-bla-hover: #004a93;
   --feil: #b91c1c;
   --feil-bg: #fee2e2;
@@ -68,7 +68,7 @@ button.link, button.link:hover { background: none; padding: 0; color: inherit; t
   main { margin: 1rem auto; }
 }
 
-/* --- Buttons as links ---------------------------------------------------- */
+/* --- Lenker som knapper -------------------------------------------------- */
 a.knapp {
   display: inline-block; padding: 0.75rem 1.2rem; border-radius: 6px;
   background: var(--klar-bla); color: var(--hvit); text-decoration: none; font-weight: 500;
@@ -76,14 +76,14 @@ a.knapp {
 a.knapp:hover { background: var(--klar-bla-hover); }
 .knapper { display: flex; align-items: center; gap: 1.5rem; margin-top: 1.5rem; }
 
-/* --- Forms ---------------------------------------------------------------- */
+/* --- Skjemaer ------------------------------------------------------------- */
 .rad { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .feltfeil { display: block; margin-top: 0.25rem; color: var(--feil); font-weight: 400; font-size: 0.9rem; }
 [aria-invalid="true"] { border-color: var(--feil); border-width: 2px; }
 textarea { resize: vertical; }
 label small { font-weight: 400; color: var(--dempet); }
 
-/* --- Case page ------------------------------------------------------------ */
+/* --- Saksside ------------------------------------------------------------- */
 .meta { margin: 0; color: var(--dempet); }
 .card h1 { margin-top: 0.25rem; }
 .fakta { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem 1.5rem; }
@@ -99,7 +99,7 @@ label small { font-weight: 400; color: var(--dempet); }
 .historikk time { display: block; font-size: 0.85rem; color: var(--dempet); }
 .historikk p { margin: 0.25rem 0 0; }
 
-/* Status: always text + colour (fargeprofil: never colour alone). */
+/* Status: alltid tekst + farge (fargeprofil: aldri bare farge). */
 .status {
   display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
   font-size: 0.85rem; font-weight: 600; border: 1px solid currentColor;
@@ -115,7 +115,7 @@ label small { font-weight: 400; color: var(--dempet); }
   .knapper { flex-direction: column; }
 }
 
-/* --- Avvik list ------------------------------------------------------------ */
+/* --- Avviksliste ----------------------------------------------------------- */
 .sidehode { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .sidehode h1 { margin: 0.5rem 0; }
 
@@ -136,14 +136,14 @@ label small { font-weight: 400; color: var(--dempet); }
 .over-frist { box-shadow: inset 4px 0 0 var(--feil); }
 .frist { display: block; margin-top: 0.3rem; color: var(--feil); font-size: 0.85rem; font-weight: 600; }
 
-/* Severity: text + colour. Rang 1 = most severe. */
+/* Alvorlighet: tekst + farge. Rang 1 = mest alvorlig. */
 .alvor { font-weight: 600; }
 .alvor-1 { color: var(--feil); }
 .alvor-2 { color: var(--hoy); }
 
 .sider { display: flex; justify-content: center; align-items: center; gap: 1.5rem; margin: 1.5rem 0; }
 
-/* Mobile: each row becomes a card. */
+/* Mobil: hver rad blir et kort. */
 @media (max-width: 800px) {
   .avviksliste, .avviksliste tbody, .avviksliste tr, .avviksliste td { display: block; width: 100%; }
   .avviksliste { border: 0; background: none; }
@@ -158,12 +158,12 @@ label small { font-weight: 400; color: var(--dempet); }
   .avviksliste td[data-label="Avvik"]::before { content: none; }
 }
 
-/* --- Flash messages ----------------------------------------------------------- */
+/* --- Flash-meldinger ----------------------------------------------------------- */
 .flash { padding: 0.75rem 1rem; border-radius: 6px; margin: 0 0 1rem; font-weight: 500; }
 .flash-ok { background: var(--lys-bla); color: var(--marinebla); border-left: 4px solid var(--klar-bla); }
 .flash-feil { background: var(--feil-bg); color: var(--feil); border-left: 4px solid var(--feil); }
 
-/* --- Case page: content + side panel ----------------------------------------- */
+/* --- Saksside: innhold + sidepanel ------------------------------------------- */
 .tilbake { margin: 0 0 1rem; }
 .sak { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
 .panel { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 1rem; }
@@ -189,10 +189,10 @@ button.fare:hover { background: var(--feil-bg); }
 
 @media (max-width: 900px) {
   .sak { grid-template-columns: 1fr; }
-  .panel { position: static; order: -1; }  /* actions first on mobile */
+  .panel { position: static; order: -1; }  /* handlinger først på mobil */
 }
 
-/* --- Professional assessments -------------------------------------------------- */
+/* --- Faglige vurderinger ------------------------------------------------------- */
 .vurderinger { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .vurdering { border: 1px solid var(--border); border-left: 4px solid var(--klar-bla); border-radius: 6px; padding: 0.75rem 1rem; }
 .vurdering-geologisk { border-left-color: var(--marinebla); }
@@ -202,7 +202,7 @@ button.fare:hover { background: var(--feil-bg); }
 .vurdering-tekst { white-space: pre-line; margin: 0 0 0.5rem; }
 .vurdering .etikett { margin-top: 0.5rem; }
 
-/* Risk and approval: always text, colour only as support. */
+/* Risiko og godkjenning: alltid tekst, farge bare som støtte. */
 .risiko, .godkjent { font-size: 0.85rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 4px; border: 1px solid currentColor; }
 .risiko-lav { color: var(--marinebla); background: var(--lys-bla); }
 .risiko-middels { color: var(--hoy); background: var(--hvit); }

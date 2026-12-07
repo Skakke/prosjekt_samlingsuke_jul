@@ -20,8 +20,8 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=settings.secret_key,
     session_cookie="avvik_session",
-    max_age=60 * 60 * 12,  # 12 hours: one work shift
-    same_site="lax",  # cookie is not sent on cross-site POSTs (basic CSRF protection)
+    max_age=60 * 60 * 12,  # 12 timer: ett skift
+    same_site="lax",  # cookien sendes ikke ved POST fra andre nettsteder (enkel CSRF-beskyttelse)
     https_only=settings.session_https_only,
 )
 

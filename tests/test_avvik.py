@@ -5,7 +5,7 @@ from avvik_banenor.db import SessionLocal
 from avvik_banenor.models import Avvik, AvvikHendelse, AvvikStatus, HendelseType, Vedlegg
 from tests.conftest import login
 
-# Smallest valid PNG header + some bytes; enough for the type check.
+# Minste gyldige PNG-hode + noen bytes; nok til typesjekken.
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
 
@@ -75,7 +75,7 @@ def test_validation_errors_keep_input(client):
     assert "Oppgi sted" in r.text
     assert "Velg område" in r.text
     assert "Velg kategori" in r.text
-    # Other input is kept so the user doesn't have to type it again.
+    # Resten av det som ble skrevet beholdes, så brukeren slipper å skrive det på nytt.
     assert "Sprekk ca. 10 cm" in r.text
 
 
@@ -139,7 +139,7 @@ def test_rejects_non_image(client):
 
 
 def test_rejects_fake_image(client):
-    """Correct content type but the bytes are not a PNG -> rejected, nothing saved."""
+    """Riktig innholdstype, men innholdet er ikke PNG -> avvist, ingenting lagres."""
     login(client, "felttekniker")
     with SessionLocal() as db:
         før = db.query(Avvik).count()

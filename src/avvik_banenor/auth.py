@@ -1,9 +1,9 @@
-"""Authentication (who are you?) and role-based access control (what may you do?).
+"""Autentisering (hvem er du?) og rollebasert tilgangskontroll (hva får du gjøre?).
 
-Usage in a route:
+Bruk i en rute:
 
     @router.get("/avvik")
-    def list_avvik(user: CurrentUser): ...           # any logged-in user
+    def list_avvik(user: CurrentUser): ...           # alle innloggede brukere
 
     @router.post("/avvik/{id}/tildel")
     def assign(user: Annotated[Bruker, Depends(require_roles(Rolle.DRIFTSKOORDINATOR))]): ...
@@ -20,9 +20,9 @@ from avvik_banenor.security import hash_password, verify_password
 
 SESSION_USER_KEY = "user_id"
 
-# --- Who may do what (one place, used by routes, menu and templates) ---------
+# --- Hvem får gjøre hva (ett sted, brukes av ruter, meny og maler) ----------
 
-# Everyone who works with the cases can register. Ledelse only has read access.
+# Alle som jobber med sakene kan registrere. Ledelsen har bare lesetilgang.
 KAN_REGISTRERE = (
     Rolle.FELTTEKNIKER,
     Rolle.FELTINGENIOR,
@@ -31,17 +31,17 @@ KAN_REGISTRERE = (
     Rolle.DRIFTSKOORDINATOR,
 )
 
-# Used when the e-mail does not exist, so a failed login takes the same time
-# whether or not the user exists (prevents finding valid e-mails by timing).
+# Brukes når e-posten ikke finnes, slik at en mislykket innlogging tar like lang tid
+# uansett om brukeren finnes (hindrer at gyldige e-poster kan finnes via tidsbruk).
 _DUMMY_HASH = hash_password("dummy-password-for-timing")
 
 
 class NotAuthenticated(Exception):
-    """Raised when a page requires login. Handled in main.py (redirect to /login)."""
+    """Kastes når en side krever innlogging. Håndteres i main.py (videresending til /login)."""
 
 
 class Forbidden(Exception):
-    """Raised when the user lacks the required role. Handled in main.py (403 page)."""
+    """Kastes når brukeren mangler nødvendig rolle. Håndteres i main.py (403-side)."""
 
 
 def authenticate(db: DbSession, epost: str, passord: str) -> Bruker | None:
@@ -55,7 +55,7 @@ def authenticate(db: DbSession, epost: str, passord: str) -> Bruker | None:
 
 
 def login_session(request: Request, user: Bruker) -> None:
-    request.session.clear()  # drop any old session data
+    request.session.clear()  # fjern eventuelle gamle sesjonsdata
     request.session[SESSION_USER_KEY] = user.id
 
 
@@ -68,10 +68,10 @@ def get_optional_user(request: Request, db: DbSession) -> Bruker | None:
     if user_id is None:
         return None
     user = db.get(Bruker, user_id)
-    if user is None:  # user deleted after login
+    if user is None:  # brukeren er slettet etter innlogging
         request.session.clear()
         return None
-    request.state.user = user  # makes `current_user` available in templates
+    request.state.user = user  # gjør `current_user` tilgjengelig i malene
     return user
 
 
@@ -86,7 +86,7 @@ CurrentUser = Annotated[Bruker, Depends(get_current_user)]
 
 
 def require_roles(*roles: Rolle):
-    """Dependency factory: allow only users with one of the given roles."""
+    """Lager en avhengighet som bare slipper inn brukere med en av de gitte rollene."""
 
     def checker(user: CurrentUser) -> Bruker:
         if user.rolle not in roles:

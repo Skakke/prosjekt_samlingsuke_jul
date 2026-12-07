@@ -1,0 +1,2 @@
+# Skall-skript må ha LF-linjeskift, ellers feiler oppstarten i Docker på Windows-maskiner.
+*.sh text eol=lf

@@ -1,1 +1,1 @@
-"""Avvik Bane NOR web app."""
+"""Avvik Bane NOR – webapp."""
