@@ -52,7 +52,9 @@
         {% for v in avvik.vedlegg %}
           <li>
             <a href="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" target="_blank">
-              <img src="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}" alt="{{ v.filnavn }}" loading="lazy">
+              <img src="{{ url_for('vis_vedlegg', vedlegg_id=v.id) }}"
+                   alt="Bilde {{ loop.index }} av {{ avvik.vedlegg | length }} for avvik #{{ avvik.id }}" loading="lazy">
+              <span class="skjult">(åpnes i ny fane)</span>
             </a>
           </li>
         {% endfor %}

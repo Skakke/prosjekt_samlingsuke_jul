@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
 </head>
 <body>
+  <a class="hopp-lenke" href="#hovedinnhold">Hopp til hovedinnhold</a>
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}">Avvik Bane NOR</a>
 
@@ -31,7 +32,7 @@
       </div>
     {% endif %}
   </header>
-  <main>
+  <main id="hovedinnhold" tabindex="-1">
     {% for m in meldinger %}
       <p class="flash flash-{{ m.type }}" role="{{ 'alert' if m.type == 'feil' else 'status' }}">{{ m.tekst }}</p>
     {% endfor %}

@@ -40,6 +40,19 @@ Beregnet med WCAGs formel for relativ luminans.
 
 Alle kombinasjoner som brukes i løsningen oppfyller AA.
 
+## Ikke-tekstlig kontrast (WCAG 2.1 AA 1.4.11, krav 3:1)
+Gjelder kanter på skjemafelt og fokusmarkering.
+
+| Element | Farge | Bakgrunn | Kontrast | AA |
+|---|---|---|---|---|
+| Kant på skjemafelt (før) | `#D5DBE2` | Hvit | 1,39:1 | ❌ |
+| Kant på skjemafelt (etter) | `#6B7785` | Hvit | 4,56:1 | ✅ |
+| Fokusring i toppmeny (før) | Klar blå `#005EB8` | Marineblå | 2,24:1 | ❌ |
+| Fokusring i toppmeny (etter) | Hvit | Marineblå | 14,27:1 | ✅ |
+| Fokusring ellers | Klar blå `#005EB8` | Lys grå | 5,83:1 | ✅ |
+
+`#D5DBE2` brukes fortsatt på kort og tabeller, der kanten bare er dekor og ikke trengs for å forstå innholdet.
+
 ## Statusfarger
 I tråd med profilen vises status og alvorlighet alltid med tekst (for eksempel «Eskalert», «Kritisk»),
 ikke bare med farge. Avvik over frist får både rød kantlinje og teksten «⚠ Over frist».
